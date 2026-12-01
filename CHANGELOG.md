@@ -8,3 +8,4 @@
 - Added a loopback-only launcher, a restrictive content policy and per-scope offline caches.
 - Verified both opaque Phantom variants across the full image, including actual browser PNG exports.
 - Documented the privacy audit and the private Salem, Hex and Sable 2.0 acceptance workflows.
+- Renamed the default bulk download to `The Hollows - Fade Images.zip`.

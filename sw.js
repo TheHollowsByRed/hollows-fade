@@ -1,6 +1,6 @@
 const legacyCacheName = 'hollows-fade-v1';
 const cachePrefix = 'hollows-fade:' + self.registration.scope + ':';
-const cacheName = cachePrefix + 'v2';
+const cacheName = cachePrefix + 'v3';
 const shell = ['./', './index.html', './manifest.webmanifest', './app/style.css', './app/main.mjs',
   './app/engine.mjs', './app/worker.mjs', './app/zip.mjs', './app/png.mjs', './app/icon-192.png', './app/icon-512.png'];
 const shellUrls = new Set(shell.map(path => new URL(path, self.registration.scope).href));

@@ -375,7 +375,7 @@ $('zip').onclick = async () => {
   try {
     const blob = await makeZip(jobs.filter(job => job.output).map(job => ({name: job.name, blob: job.output})), busy.signal);
     busy.signal.throwIfAborted();
-    save(blob, 'fade-images.zip');
+    save(blob, 'The Hollows - Fade Images.zip');
     status('ZIP ready · ' + format(blob.size));
   } catch (error) {
     status(busy.signal.aborted ? 'ZIP cancelled.' : error.message);
