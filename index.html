@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>The Hollows | Fade</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./app/icon-192.png">
+<link rel="stylesheet" href="./app/style.css">
+<script type="module" src="./app/main.mjs"></script>
+</head>
+<body>
+<header><div><p class="brand">The Hollows Legacy</p><h1>Fade</h1><p>Let the background fade, not the detail.</p></div><button id="install" hidden>Install Fade</button></header>
+<main>
+  <aside aria-label="Image processing">
+    <div id="drop"><label for="files" class="primary">Choose images</label><input id="files" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp" multiple><p>or drop images here</p></div>
+    <form id="settings">
+      <label>Removal mode <select id="mode"><option value="auto">Automatic · exterior only</option><option value="circle">Circular logo</option><option value="rounded">Rounded-square logo</option><option value="general">General background</option><option value="manual">Manual correction</option></select></label>
+      <label>Tolerance <output id="tolerance-value">22</output><input id="tolerance" type="range" min="0" max="100" value="22"></label>
+      <label>Edge refinement <input id="refine" type="range" min="0" max="4" value="1"></label>
+      <label id="radius-label" hidden>Corner radius <input id="radius" type="range" min="4" max="38" value="22"></label>
+      <label class="check"><input id="compress" type="checkbox"> Try lossless compression under 1 MB</label>
+      <div class="actions"><button class="primary" id="process" type="submit" disabled>Process image</button><button type="button" id="batch" disabled>Process all</button><button type="button" id="cancel" disabled>Cancel</button></div>
+    </form>
+    <progress id="progress" max="1" value="0" aria-label="Processing progress"></progress>
+    <p id="status" role="status">Choose an image to begin.</p>
+    <label for="queue">Image queue</label>
+    <select id="queue" size="4" aria-label="Image queue"></select>
+    <div class="actions"><button id="download" disabled>Download PNG</button><button id="zip" disabled>Export ZIP</button><button id="clear" disabled>Clear queue</button></div>
+  </aside>
+  <section class="workspace" aria-label="Preview and correction">
+    <div class="toolbar"><button id="before" aria-pressed="false" disabled>Show original</button><label>Background <select id="backdrop"><option value="checker">Transparency</option><option value="#000000">Black</option><option value="#ffffff">White</option><option value="custom">Custom</option></select></label><input id="color" type="color" value="#73172c" aria-label="Custom preview background" hidden><label>Zoom <input id="zoom" type="range" min="25" max="400" value="100"><output id="zoom-value">100%</output></label></div>
+    <div id="viewport" class="checker"><p id="placeholder">Your image preview appears here.</p><canvas id="canvas" width="1" height="1" tabindex="0" aria-label="Image preview. In a brush mode use arrow keys to move the cursor and Space to paint." hidden></canvas></div>
+    <div class="toolbar"><label>Tool <select id="tool"><option value="view">Inspect</option><option value="erase">Erase</option><option value="restore">Restore</option></select></label><label>Brush size <input id="brush" type="range" min="1" max="160" value="24"></label><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button></div>
+  </section>
+</main>
+<footer>Images are processed on this device.</footer>
+</body>
+</html>

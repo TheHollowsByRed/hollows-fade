@@ -1,0 +1,19 @@
+"""Copy the public static application to a new, explicitly selected directory."""
+from pathlib import Path
+import shutil
+import sys
+
+
+def package(target):
+    source = Path(__file__).resolve().parents[1]
+    target.mkdir()
+    for name in ('index.html', 'sw.js', 'manifest.webmanifest', '.nojekyll'):
+        shutil.copyfile(source / name, target / name)
+    (target / 'app').mkdir()
+    for name in ('main.mjs', 'style.css', 'engine.mjs', 'worker.mjs', 'zip.mjs',
+                 'png.mjs', 'icon-192.png', 'icon-512.png'):
+        shutil.copyfile(source / 'app' / name, target / 'app' / name)
+
+
+if __name__ == '__main__':
+    package(Path(sys.argv[1]).resolve())

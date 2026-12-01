@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<title>Fade browser smoke test</title>
+<pre id="result">Running</pre>
+<iframe title="Fade test surface" style="width:390px;height:740px"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+const record = async message => {
+  document.querySelector('#result').textContent = message;
+  await fetch('/report', {method: 'POST', body: message});
+};
+const assert = (condition, message) => { if (!condition) throw new Error(message); };
+const wait = async (condition, description) => {
+  for (let i = 0; i < 160; i++) {
+    if (condition()) return;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error('Timed out: ' + description);
+};
+const load = () => new Promise(resolve => {
+  frame.onload = resolve;
+  frame.src = '/hollows-fade/';
+});
+try {
+  await load();
+  await frame.contentWindow.navigator.serviceWorker.ready;
+  await wait(() => frame.contentWindow.navigator.serviceWorker.controller, 'service worker control');
+  const manifest = await (await fetch('/hollows-fade/manifest.webmanifest')).json();
+  assert(manifest.display === 'standalone' && manifest.scope === './', 'manifest scope');
+  const doc = frame.contentDocument;
+  const $ = id => doc.getElementById(id);
+  assert(doc.documentElement.scrollWidth <= frame.clientWidth, 'mobile width overflow');
+  frame.style.width = '1200px';
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  assert(doc.documentElement.scrollWidth <= frame.clientWidth, 'desktop width overflow');
+  const image = doc.createElement('canvas');
+  image.width = image.height = 100;
+  const ctx = image.getContext('2d');
+  ctx.fillStyle = 'black';
+  ctx.fillRect(0, 0, 100, 100);
+  ctx.fillStyle = 'silver';
+  ctx.beginPath();
+  ctx.arc(50, 50, 42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'black';
+  ctx.fillRect(30, 30, 40, 40);
+  const blob = await new Promise(resolve => image.toBlob(resolve));
+  const transfer = new DataTransfer();
+  transfer.items.add(new File([blob], 'logo.png', {type: 'image/png'}));
+  transfer.items.add(new File([blob], 'logo-two.png', {type: 'image/png'}));
+  $('files').files = transfer.files;
+  $('files').dispatchEvent(new Event('change'));
+  $('mode').value = 'circle';
+  $('batch').click();
+  await wait(() => !$('download').disabled, 'batch processing');
+  const preview = $('canvas').getContext('2d');
+  const rgba = (x, y) => [...preview.getImageData(x, y, 1, 1).data].join();
+  assert(rgba(0, 0) === '0,0,0,0', 'exterior alpha');
+  assert(rgba(50, 50) === '0,0,0,255', 'protected black');
+  assert(!$('zip').disabled && $('progress').value === 2, 'batch completion');
+  $('tool').value = 'erase';
+  $('canvas').dispatchEvent(new KeyboardEvent('keydown', {key: ' '}));
+  await wait(() => !$('undo').disabled && rgba(50, 50) === '0,0,0,0', 'keyboard brush');
+  assert(rgba(50, 50) === '0,0,0,0', 'brush erase');
+  $('undo').click();
+  await wait(() => !$('redo').disabled, 'undo');
+  assert(rgba(50, 50) === '0,0,0,255', 'undo pixel');
+  $('redo').click();
+  await wait(() => !$('undo').disabled && rgba(50, 50) === '0,0,0,0', 'redo');
+  assert(rgba(50, 50) === '0,0,0,0', 'redo pixel');
+  await fetch('/disable-app-network', {method: 'POST'});
+  await load();
+  assert(frame.contentDocument.title === 'The Hollows | Fade', 'offline reload');
+  assert(frame.contentWindow.navigator.serviceWorker.controller, 'offline controller');
+  const offlineDoc = frame.contentDocument;
+  const offlineWindow = frame.contentWindow;
+  const offlineTransfer = new offlineWindow.DataTransfer();
+  offlineTransfer.items.add(new offlineWindow.File([blob], 'offline.png', {type: 'image/png'}));
+  assert(offlineDoc.querySelector('#files').onchange, 'offline module did not initialize');
+  offlineDoc.querySelector('#files').files = offlineTransfer.files;
+  offlineDoc.querySelector('#files').dispatchEvent(new Event('change'));
+  offlineDoc.querySelector('#mode').value = 'circle';
+  offlineDoc.querySelector('#batch').click();
+  await wait(() => !offlineDoc.querySelector('#download').disabled, 'offline processing').catch(error => {
+    throw new Error(error.message + ' · ' + offlineDoc.querySelector('#status').textContent);
+  });
+  await record('PASS desktop and mobile layouts, batch worker, transparent alpha, protected black, keyboard brush, undo/redo and offline processing');
+} catch (error) {
+  await record('FAIL ' + error.message);
+}
+</script>
