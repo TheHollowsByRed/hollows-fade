@@ -1,21 +1,15 @@
 # Fade status
 
-The project uses the existing Nextcloud sync path under MadeByRed/Apps. The initial files were confirmed on Nexus and local Git is initialized. GitHub repository creation, push and deployment are pending approval. No NFS or migration is planned.
+Fade v1.0.0 is approved for public release as `MadeByRed/hollows-fade`.
+The source code uses the MIT licence. The official logo, crest and branding
+artwork are reserved under BRANDING.md. The intended site is
+`https://fade.thehollows.uk`. See RELEASE.md for the publication and DNS steps.
 
-The initial app implements deterministic image processing, logo modes, manual correction, previews, sequential batches, PNG and ZIP exports, and an offline app shell. Automated fixtures and the programmatic Phantom checks passed. The static Pages payload passed headless Chrome and Firefox checks for offline processing, previews and keyboard correction. See TESTING.md for the limits of these checks.
+The final design, alpha-corrected branding, icon files, responsive editor and
+offline package are implemented. Salem owner acceptance and the automated,
+browser and opaque Phantom checks are recorded in TESTING.md. Production DNS,
+HTTPS and hosted PWA checks depend on the manually added Cloudflare record.
+Physical installation on Hex and Sable 2.0 remains pending.
 
-Remaining before release include real-device tests on Hex and Sable 2.0, Android installation, physical touch and memory checks, official branding if and when provided, and owner approval of the MIT license proposal. No large real-image batch has been run.
-
-The opaque Phantom variants passed a full-image audit against a border reference derived independently from each input. The local launcher serves the public allowlist on loopback and passed a private-path denial check. The repository has no remote. Fade uses the standard MadeByRed Git author from STORAGE.md. The first local commit retains its original Codex identity.
-
-Owner acceptance on Salem and real-device checks on Hex and Sable 2.0 precede any release. The proposed license and GitHub publication remain pending owner approval.
-
-## Phase 2
-
-The owner verified automatic, circular and rounded-square removal, bulk processing and ZIP exports on Salem before this redesign. Phase 2 adds the new layout, thumbnail queue, install guidance and explicit PNG export controls. The removal engine remains the same.
-
-An allowlisted, manually triggered Pages workflow targets `MadeByRed/hollows-fade` after approval. Design and licence approval, physical installation checks and live hosting verification remain open.
-
-The refined release candidate uses the requested colour specifications and reserves a header slot for the official logo. The manual Pages workflow checks for `fade.thehollows.uk` before deployment. DNS and GitHub setup are pending approval.
-
-Final branding is integrated. The header, favicon and installation icons are derived from the owner-authorized alpha-only correction in `Fade.png`. The original source file remains intact and is excluded from Git and the static package. The Pages custom-domain configuration is prepared. Publication, DNS and licence approval remain open.
+The project stays under the existing MadeByRed Nextcloud storage policy. The
+unmodified private artwork source stays outside Git and the package.

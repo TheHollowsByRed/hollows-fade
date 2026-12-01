@@ -90,3 +90,9 @@ Physical device tests and browser-driven installation are pending.
 - The original artwork is kept out of Git and the Pages package. The corrected asset is tracked. The package uses the resized header and PWA PNGs, a 16, 32 and 48 pixel ICO, a 180 pixel Apple touch icon and a separately padded 512 pixel maskable icon.
 - To repeat the full-source comparison without writing any files, run `python3 -B tests/branding.py --verify-only /path/to/original.png`.
 - All nine Node tests passed. Chrome at the custom-domain root and Firefox at the Pages project subpath passed the final browser suite with the official icon assets, offline cache version 7 and unchanged Phantom boundary results. Chrome reported no PWA installability errors. Real-device installation and live public hosting remain untested.
+
+## v1.0.0 pre-publication checks
+
+- Reviewed the reachable history and the release index for private images, credentials, personal email addresses and private paths. The released artwork is limited to the approved corrected Fade logo and its icon derivatives. The original source remains ignored.
+- Verified the 18-file Pages allowlist, including the MIT license and branding notice. Browser scripts and cached assets use same-origin paths. Chrome and Firefox passed the release candidate's local export and offline suites. All nine automated tests passed.
+- Production certificate, HTTPS enforcement, service worker and installability verification are pending the repository deployment and DNS connection.

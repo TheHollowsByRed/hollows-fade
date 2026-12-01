@@ -14,3 +14,9 @@
 2. Verify export controls, filename collisions, opaque Phantom regression, offline behavior and installability using the staged Pages package.
 3. Present the design and proposed licence for owner review. Finish physical installation and touch checks on supported devices.
 4. After approval, create the repository, configure the Pages custom domain, apply the approved subdomain DNS record, and verify the live HTTPS site and its root worker scope after the manual deployment.
+
+## Public release
+
+The owner approved the final design and the MIT licence for application source
+code, with branding artwork excluded. Deploy v1.0.0 to `fade.thehollows.uk`
+and complete hosted checks after the owner adds the DNS record.

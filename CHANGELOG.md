@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v1.0.0
+
+Initial public release.
 
 - Established the project under the existing MadeByRed Apps folder and documented the Nextcloud and GitHub storage policy.
 - Added deterministic exterior removal, shape-specific protected interiors, manual correction, sequential processing, PNG optimization and ZIP export.

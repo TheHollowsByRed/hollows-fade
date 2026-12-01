@@ -7,7 +7,7 @@ import sys
 def package(target):
     source = Path(__file__).resolve().parents[1]
     target.mkdir()
-    for name in ('index.html', 'sw.js', 'manifest.webmanifest', '.nojekyll'):
+    for name in ('index.html', 'sw.js', 'manifest.webmanifest', '.nojekyll', 'LICENSE', 'BRANDING.md'):
         shutil.copyfile(source / name, target / name)
     (target / 'app').mkdir()
     for name in ('main.mjs', 'style.css', 'engine.mjs', 'worker.mjs', 'zip.mjs',

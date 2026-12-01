@@ -10,4 +10,4 @@ Provide local-only image processing, single and sequential batch workflows, dete
 
 The interface uses pure black (#000000), secondary black (#101010), blood red (#8B0000), bright crimson (#CC0000) and matte silver (#C0C0C0), with a thumbnail queue and adaptive preview and edit tools. The interim icon is original lettering and does not use the official crest. The app requires no accounts, API keys or remote image services. See STORAGE.md for the MadeByRed policy.
 
-The planned Pages project is `MadeByRed/hollows-fade` at `https://fade.thehollows.uk`. Owner approval of the design and licence is required before publication.
+The planned Pages project is `MadeByRed/hollows-fade` at `https://fade.thehollows.uk`. The owner approved the public release and MIT licensing for the application source code. Branding rights are reserved in BRANDING.md.

@@ -1,6 +1,26 @@
-License proposal for owner approval
+MIT License
 
-MIT is the proposed license for Fade source code. No open-source license is
-granted by this placeholder. Replace this file with the approved license text
-before distributing the project. Private assets and official Hollows branding
-require their own explicit authorization.
+Copyright (c) 2026 MadeByRed
+
+Scope: This licence applies only to the Fade application source code.
+The official Fade logo, Hollows crest, MadeByRed branding artwork and their
+derivatives (including favicons and installation icons) are excluded from
+this licence and remain all rights reserved. See BRANDING.md.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

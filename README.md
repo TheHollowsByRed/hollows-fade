@@ -38,14 +38,20 @@ Run `node tests/engine.test.mjs` for automated tests. See [TESTING.md](TESTING.m
 
 The full-size, alpha-corrected official artwork is `Fade.png`. The smaller header, favicon and installation assets are derived from it. The Pages package uses the smaller assets.
 
+## Release and licence
+
+The initial release is **v1.0.0**. The application source code is available under
+the [MIT licence](LICENSE). The official Fade logo, Hollows crest, MadeByRed
+branding artwork and derived icons are reserved under [BRANDING.md](BRANDING.md).
+
 ## GitHub Pages release
 
 The planned repository is `MadeByRed/hollows-fade`, with the public address `https://fade.thehollows.uk`. The manual workflow checks the Pages hostname before deploying and uploads only the allowlisted application.
 
-After design and licence approval:
+The owner approved the design, source-code licence and publication. See [RELEASE.md](RELEASE.md) for the release and DNS details. The GitHub Pages setup is:
 
 1. Create the repository and set **Settings → Pages → Source** to **GitHub Actions**. Set **Custom domain** to `fade.thehollows.uk`.
-2. With DNS approval, create only the `fade` CNAME in the `thehollows.uk` zone, pointing to `madebyred.github.io.`. Keep the existing verification TXT record.
+2. The domain owner creates only the `fade` CNAME in the `thehollows.uk` zone, pointing to `madebyred.github.io.`. Keep the existing verification TXT record.
 3. Wait for the Pages DNS check and certificate, then enable **Enforce HTTPS**. Run **Deploy Fade to GitHub Pages** from `main` and verify the manifest, worker scope and offline reload at the custom domain.
 
 GitHub Actions uses the repository's Pages setting for the hostname. [GitHub Pages custom domain setup](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
