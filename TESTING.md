@@ -122,7 +122,8 @@ Physical device tests and browser-driven installation are pending.
   have alpha zero. The 9,720 fractional edge samples match the approved source.
   Standard PNG and ICO icons have transparent corners and exact opaque black pixels, including at 16 pixels. The separate Android
   maskable icon uses a black backing so the platform can apply its own mask.
-- The wide `Main Crest Detailed.png` matches the visual description of the
-  master crest. Final selection is awaiting owner confirmation. The source
-  files and the generated crest from the interface reference were left intact.
+- The owner-confirmed master crest is a byte-for-byte copy of
+  `Main Crest Detailed.png`. Chrome and Firefox verified centring beneath the
+  title, the original 3:1 aspect ratio at desktop and mobile widths, and
+  rendering after an offline reload with cache version 9.
   Physical installation and touch testing on Hex and Sable 2.0 remain pending.

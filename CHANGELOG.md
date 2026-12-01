@@ -4,7 +4,7 @@
 
 - Rebuilt the approved gothic reference with functional navigation, a responsive drop zone and the existing editor.
 - Added the simplified Fade icon to the favicon and installation assets.
-- Reserved the centre position for the exact Hollows master crest.
+- Centred the confirmed wide Hollows master crest beneath the title and added it to the offline cache.
 
 ## v1.0.0
 

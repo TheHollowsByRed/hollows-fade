@@ -57,9 +57,23 @@ try {
   }
   $('open-settings').click();
   assert(!$('studio').hidden && doc.activeElement === $('mode'), 'Settings reveals and focuses the editor');
+  const crest = doc.querySelector('.crest-slot img');
+  await wait(() => crest.naturalWidth === 2172 && crest.naturalHeight === 724, 'master crest');
+  function verifyCrest() {
+    const mark = crest.getBoundingClientRect();
+    const title = doc.querySelector('.hero-title h1').getBoundingClientRect();
+    const header = doc.querySelector('.site-header').getBoundingClientRect();
+    const centre = box => (box.left + box.right) / 2;
+    assert(Math.abs(centre(mark) - centre(header)) < 1, 'crest centring');
+    assert(Math.abs(centre(mark) - centre(title)) < 1, 'crest and title alignment');
+    assert(Math.abs(mark.width / mark.height - 3) < 0.01, 'crest aspect ratio');
+    assert(mark.top > title.bottom, 'crest under title');
+  }
+  verifyCrest();
   assert(doc.documentElement.scrollWidth <= frame.clientWidth, 'mobile width overflow');
   frame.style.width = '1200px';
   await new Promise(resolve => requestAnimationFrame(resolve));
+  verifyCrest();
   assert(doc.documentElement.scrollWidth <= frame.clientWidth, 'desktop width overflow');
   const image = doc.createElement('canvas');
   image.width = image.height = 100;
@@ -229,9 +243,10 @@ try {
   const {scope} = await frame.contentWindow.navigator.serviceWorker.ready;
   assert(new URL(scope).pathname === appPath, 'service worker scope');
   const cacheNames = await frame.contentWindow.caches.keys();
-  assert(cacheNames.includes('hollows-fade:' + scope + ':v8'), 'redesigned app cache');
+  assert(cacheNames.includes('hollows-fade:' + scope + ':v9'), 'redesigned app cache');
   const offlineDoc = frame.contentDocument;
   await wait(() => offlineDoc.querySelector('.hero-raven').naturalWidth === 494, 'offline header artwork');
+  await wait(() => offlineDoc.querySelector('.crest-slot img').naturalWidth === 2172, 'offline master crest');
   const offlineWindow = frame.contentWindow;
   const offlineTransfer = new offlineWindow.DataTransfer();
   offlineTransfer.items.add(new offlineWindow.File([blob], 'offline.png', {type: 'image/png'}));

@@ -179,20 +179,20 @@ body { padding: clamp(.6rem, 1.1vw, 1rem); }
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
   -webkit-text-stroke: .8px #d8d8d8; filter: drop-shadow(0 2px 0 #810000) drop-shadow(0 2px 5px #850000);
 }
-.title-rule, .crest-slot { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-inline: auto; }
+.title-rule { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-inline: auto; }
 .title-rule { width: 53%; min-width: 80px; }
-.title-rule::before, .title-rule::after, .crest-slot::before, .crest-slot::after {
+.title-rule::before, .title-rule::after {
   content: ''; flex: 1; height: 2px; background: linear-gradient(90deg, transparent, #6d6d6d 55%, #c0c0c0);
 }
-.title-rule::after, .crest-slot::after { transform: scaleX(-1); }
+.title-rule::after { transform: scaleX(-1); }
 .title-rule b {
   display: block; width: .8rem; height: .8rem; transform: rotate(45deg);
   border: 1px solid #c0c0c0; background: linear-gradient(135deg, #cc0000, #470000 50%, #cc0000);
   box-shadow: 0 0 10px #8b0000;
 }
 .subtitle { margin-top: .6rem; font: 600 clamp(.69rem, 1.65vw, 1.6rem) var(--display); letter-spacing: .2em; text-transform: uppercase; color: #e6e6e6; }
-.crest-slot { height: clamp(24px, 4.6vw, 69px); width: 54%; }
-.crest-slot img { max-height: 100%; max-width: 70%; object-fit: contain; }
+.crest-slot { width: min(72%, 350px); margin: .35rem auto .45rem; }
+.crest-slot img { display: block; width: 100%; height: auto; }
 .slogan { color: #d1d1d1; font-size: clamp(.9rem, 1.45vw, 1.32rem); line-height: 1.25; }
 .fade-frame main, .fade-frame footer { width: min(100%, 1360px); padding-inline: clamp(1rem, 4vw, 3.6rem); }
 .tool-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.55rem, 1.8vw, 1.5rem); }
@@ -249,7 +249,7 @@ body { padding: clamp(.6rem, 1.1vw, 1rem); }
   .hero-raven { width: 31%; opacity: .79; top: 15%; }
   .hero-raven-left { left: 1%; }
   .hero-raven-right { right: 1%; }
-  .crest-slot { height: 30px; }
+  .crest-slot { width: 82%; }
   .hero-title .title-fade { font-size: clamp(3.4rem, 12vw, 5rem); }
   .subtitle { letter-spacing: .14em; }
   .tool-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
