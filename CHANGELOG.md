@@ -14,3 +14,4 @@
 - Added collision-safe ZIP entries and a manual GitHub Pages workflow that publishes only the static app allowlist.
 - Refined the interface and temporary icons to black, blood red, crimson and silver. Added a reserved header logo slot and refreshed the offline cache.
 - Prepared the manual Pages workflow for `fade.thehollows.uk`.
+- Increased small interface text sizes and refined the gothic header and MadeByRed footer. Updated the app shell to cache version 6.

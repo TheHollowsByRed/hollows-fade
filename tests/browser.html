@@ -196,7 +196,7 @@ try {
   const {scope} = await frame.contentWindow.navigator.serviceWorker.ready;
   assert(new URL(scope).pathname === appPath, 'service worker scope');
   const cacheNames = await frame.contentWindow.caches.keys();
-  assert(cacheNames.includes('hollows-fade:' + scope + ':v5'), 'redesigned app cache');
+  assert(cacheNames.includes('hollows-fade:' + scope + ':v6'), 'redesigned app cache');
   const offlineDoc = frame.contentDocument;
   const offlineWindow = frame.contentWindow;
   const offlineTransfer = new offlineWindow.DataTransfer();
