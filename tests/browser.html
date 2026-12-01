@@ -68,6 +68,32 @@ try {
   $('redo').click();
   await wait(() => !$('undo').disabled && rgba(50, 50) === '0,0,0,0', 'redo');
   assert(rgba(50, 50) === '0,0,0,0', 'redo pixel');
+  const fixtureMode = await (await fetch('/fixture-mode')).text();
+  if (fixtureMode) {
+    const original = await (await fetch('/fixture.png')).blob();
+    const browser = frame.contentWindow;
+    $('clear').click();
+    const fixtureFiles = new browser.DataTransfer();
+    fixtureFiles.items.add(new browser.File([original], 'fixture.png', {type: 'image/png'}));
+    $('files').files = fixtureFiles.files;
+    $('files').dispatchEvent(new Event('change'));
+    $('mode').value = fixtureMode;
+    $('process').click();
+    await wait(() => !$('download').disabled, 'private fixture processing');
+    let output;
+    const createURL = browser.URL.createObjectURL;
+    const click = browser.HTMLAnchorElement.prototype.click;
+    try {
+      browser.URL.createObjectURL = blob => { output = blob; return createURL.call(browser.URL, blob); };
+      browser.HTMLAnchorElement.prototype.click = () => {};
+      $('download').click();
+    } finally {
+      browser.URL.createObjectURL = createURL;
+      browser.HTMLAnchorElement.prototype.click = click;
+    }
+    assert(output?.type === 'image/png', 'private fixture PNG export');
+    await fetch('/fixture-export', {method: 'POST', body: output});
+  }
   await fetch('/disable-app-network', {method: 'POST'});
   await load();
   assert(frame.contentDocument.title === 'The Hollows | Fade', 'offline reload');

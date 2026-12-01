@@ -6,6 +6,7 @@ Applies to Fade and future MadeByRed projects.
 - Keep Nextcloud, MadeByRed's existing hierarchy and existing projects intact. The earlier NFS and migration proposals are canceled.
 - Prefer small source trees. Keep private assets and internal notes in appropriately permissioned Nextcloud folders and exclude them from Git and any Pages artifact. Keep original private test assets in their existing locations and use disposable copies for tests.
 - Use Git for version control. Create, push to or publish a GitHub repository or Pages site only with approval. Review the complete Git and Pages file sets for private assets, notes, paths and credentials before publishing.
+- For Fade and all future MadeByRed repositories, configure the Git author locally as `MadeByRed <252491736+MadeByRed@users.noreply.github.com>`. Use repository-level Git configuration so unrelated projects keep their own identities.
 - Exclude dependencies, caches, build outputs and generated archives from Git. A Git ignore rule does not configure Nextcloud. Avoid creating bulky reproducible files in the synced tree wherever practical. Use per-project selective sync only after confirming all important local changes and private assets exist safely elsewhere. Preserve existing local files and global sync settings unless explicitly authorized.
 - Work from a single active Git working tree at a time. Use Git for source history and review Nextcloud sync status independently. Verify independent backups for private assets and unpushed work before removing any local copy.
 

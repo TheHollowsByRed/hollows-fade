@@ -5,10 +5,14 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from threading import Thread, Event
+from io import BytesIO
 from package import package
 
 root = Path(__file__).resolve().parents[1]
 browser = sys.argv[1]
+fixture = Path(sys.argv[2]).read_bytes() if len(sys.argv) > 2 else None
+fixture_mode = sys.argv[3] if len(sys.argv) > 3 else 'circle'
+export = []
 result = []
 done = Event()
 offline = Event()
@@ -17,6 +21,18 @@ files = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascrip
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == '/fixture.png' and fixture:
+            self.send_response(200)
+            self.send_header('Content-Type', 'image/png')
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            self.wfile.write(fixture)
+            return
+        if self.path == '/fixture-mode':
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(fixture_mode.encode() if fixture else b'')
+            return
         if self.path == '/':
             path = root / 'tests/browser.html'
         elif self.path.startswith('/hollows-fade/') and not offline.is_set():
@@ -34,6 +50,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path == '/disable-app-network':
             offline.set()
+        elif self.path == '/fixture-export' and fixture:
+            size = int(self.headers['Content-Length'])
+            if size > 64_000_000:
+                return self.send_error(413)
+            export.append(self.rfile.read(size))
         elif self.path == '/report':
             result.append(self.rfile.read(int(self.headers['Content-Length'])).decode())
         else:
@@ -71,6 +92,12 @@ with TemporaryDirectory(prefix='fade-browser-') as directory:
                 print(result[0])
                 if not result[0].startswith('PASS'):
                     raise SystemExit(1)
+                if fixture:
+                    from PIL import Image
+                    from opaque_boundary import verify_opaque_boundary
+                    with Image.open(BytesIO(fixture)) as source, Image.open(BytesIO(export[0])) as output:
+                        assert output.size == source.size and output.mode == 'RGBA'
+                        print('Browser PNG boundary audit:', verify_opaque_boundary(source.convert('RGBA'), output))
             finally:
                 if process.poll() is None:
                     process.terminate()

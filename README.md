@@ -6,13 +6,13 @@ Fade is a free, offline-capable image background remover from The Hollows Legacy
 
 ## Run and install
 
-Serve the project over localhost for development.
+On Salem or Hex, run the launcher from the project directory. It opens Fade at http://localhost:8000. Press Ctrl+C in the terminal to stop it.
 
 ```sh
-python3 -m http.server --bind 127.0.0.1 8000
+./launch-fade
 ```
 
-Open http://localhost:8000. The app also works under a project subpath on a static HTTPS host. Use the installation button or browser menu when your browser offers installation. Firefox on Linux supports normal browser and offline use. Mozilla's standalone web-app installation feature is currently Windows-only. Chromium browsers on Linux and Chrome on Android are candidates for installation. Real-device installation checks are pending. [Firefox web app support](https://support.mozilla.org/en-US/kb/web-apps-firefox-windows)
+The launcher serves an allowlist of app assets on loopback. If port 8000 is busy, run `./launch-fade --port 8001`. The app also works under a project subpath on a static HTTPS host. Use the installation button or browser menu when your browser offers installation. Firefox on Linux supports normal browser and offline use. Mozilla's standalone web-app installation feature is currently Windows-only. Chromium browsers on Linux and Chrome on Android are candidates for installation. Real-device installation checks are pending. See [TESTING.md](TESTING.md) for the Android USB test. [Firefox web app support](https://support.mozilla.org/en-US/kb/web-apps-firefox-windows)
 
 ## Remove a background
 

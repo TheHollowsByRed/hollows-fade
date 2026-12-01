@@ -5,3 +5,7 @@ The project uses the existing Nextcloud sync path under MadeByRed/Apps. The init
 The initial app implements deterministic image processing, logo modes, manual correction, previews, sequential batches, PNG and ZIP exports, and an offline app shell. Automated fixtures and the programmatic Phantom checks passed. The static Pages payload passed headless Chrome and Firefox checks for offline processing, previews and keyboard correction. See TESTING.md for the limits of these checks.
 
 Remaining before release include real-device tests on Hex and Sable 2.0, Android installation, physical touch and memory checks, official branding if and when provided, and owner approval of the MIT license proposal. No large real-image batch has been run.
+
+The opaque Phantom variants passed a full-image audit against a border reference derived independently from each input. The local launcher serves the public allowlist on loopback and passed a private-path denial check. The repository has no remote. Fade uses the standard MadeByRed Git author from STORAGE.md. The first local commit retains its original Codex identity.
+
+Owner acceptance on Salem and real-device checks on Hex and Sable 2.0 precede any release. The proposed license and GitHub publication remain pending owner approval.

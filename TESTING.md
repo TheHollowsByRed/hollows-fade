@@ -10,7 +10,7 @@
 
 - Seven automated checks passed. They cover full per-pixel comparisons for circular, rounded-square, transparent and multicolour fixtures, plus manual mode, ZIP records and PNG encoding.
 - The original circular Phantom passed at 1254 × 1254. All 437,398 already-transparent pixels stayed transparent. The test verified 75,181 sampled near-opaque interior pure-black pixels at RGBA 0,0,0,255, 369,492 sampled artwork pixels unchanged and 33,757 antialiased edge pixels unchanged. The source hash was unchanged.
-- The two opaque Phantom variants passed corner transparency and central artwork checks at 2000 × 2000. Circular processing removed 1,137,893 pixels and preserved 148,818 sampled interior black and 982,075 sampled artwork pixels. Rounded-square processing removed 148,433 pixels and preserved 135,232 sampled interior black and 995,661 sampled artwork pixels. Full edge ground truth for these two variants was unavailable.
+- The two opaque Phantom variants passed corner transparency and central artwork checks at 2000 × 2000. Circular processing removed 1,137,893 pixels and preserved 148,818 sampled interior black and 982,075 sampled artwork pixels. Rounded-square processing removed 148,433 pixels and preserved 135,232 sampled interior black and 995,661 sampled artwork pixels. The full-image boundary audit below supersedes the sampled checks.
 
 ## Real-device acceptance
 
@@ -22,3 +22,42 @@ Run a transparent and opaque logo through capture, correction and export. Check 
 - A separate ZIP containing two entries, including a Unicode filename, passed Python ZIP archive integrity validation.
 - On Salem, an engine-only run on a synthetic four-megapixel logo took approximately 192 ms. This excludes browser decoding, PNG encoding and UI work. Android memory and timing remain unmeasured.
 - Manual installation UI, physical touch, full assistive-technology testing and real-device memory testing remain pending.
+
+## Full opaque Phantom verification
+
+Both variants retained their 2000 × 2000 dimensions. The test derives a reference from the original PNG by finding the highlighted perimeter pixels in every row and column. It checks every output pixel against the resulting interior, border, exterior and transition regions. Inside the outline, RGBA must be identical. Beyond the eight-pixel transition allowance, alpha must be zero. Any solid pixels in the transition must retain their original RGBA. Fractional-alpha pixels must composite over black without becoming brighter than the original, within one RGB level.
+
+| Variant | Unchanged interior | Unchanged perimeter markers | Pure black pixels in protected area | Exterior pixels with alpha zero | Fractional edge pixels |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Circular | 2,844,290 | 2,227 | 491,575 | 1,110,879 | 3,427 |
+| Rounded square | 3,829,513 | 593 | 833,140 | 113,031 | 5,848 |
+
+This is a full-pixel audit against a source-derived outline. The original files have opaque edges, so there is no original alpha matte to compare against in the narrow transition band. The PNG from the actual Chrome download flow for the circular variant and the PNG from Firefox for the rounded-square variant passed with the same counts. The optional browser smoke test takes a private opaque PNG path and a shape argument. The fixture and result stay on the loopback test harness.
+
+## Privacy and security review
+
+- The static app has no accounts, analytics, dependencies or image upload endpoints. It reads local files into browser memory, and the service worker caches application assets. Preview and export content stays in memory until the user downloads it.
+- The document has a restrictive same-origin Content Security Policy and no-referrer policy. The service worker versions caches by app scope. The new launcher binds to loopback and stages only allowlisted public files.
+- The launcher returned HTTP 404 for Git metadata, documentation, tests, private paths and directory listings. It returned HTTP 200 for the public app shell, JavaScript and manifest.
+- Audited every reachable Git blob and the staged release-preparation files. The only image files were the two generated app icons. No private image, credential signature, personal email address or absolute home path was found. Review the file list, history and Pages payload again before publishing. Never stage private logos, unsanitized device test images or unpublished assets.
+
+## Owner and device acceptance
+
+### Salem and Hex
+
+From the existing Nextcloud `MadeByRed/Apps/Fade` folder, run `./launch-fade`. If the sync client did not retain the executable bit, run `sh launch-fade`. Open http://localhost:8000 if the browser does not open automatically. On Hex, confirm the source files arrived through Nextcloud before testing. Use Firefox to test normal browser and offline operation, and a Chromium browser to test standalone installation where offered.
+
+Process a circular and rounded-square logo at default settings. Inspect the outer border over black, white and transparency, compare the original, and confirm the exported PNG has the original dimensions. Erase and restore a small area and test undo and redo. Test a small batch, cancellation, PNG and ZIP downloads, and reloading after the app server is stopped.
+
+### Sable 2.0
+
+To test without public hosting, use USB forwarding from Salem if USB debugging is already enabled or you choose to enable it. Keep `./launch-fade --no-browser` running on Salem. Connect the phone over USB, approve Salem's debugging prompt on the phone, and run:
+
+```sh
+adb devices
+adb reverse tcp:8000 tcp:8000
+```
+
+On Sable, open `http://localhost:8000` in Chrome. Test touch editing and zoom, one full-size logo, a small batch, cancellation and downloads. Try the browser's installation option, if offered. Reopen after removing the forwarding connection to check the cached app and process another image offline. Record browser version, image dimensions, queue size and any memory-related interruption. Remove the temporary forward with `adb reverse --remove tcp:8000`. A private HTTPS preview is an alternative if USB debugging is unavailable, subject to separate approval.
+
+Physical device tests and browser-driven installation are pending.

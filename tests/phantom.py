@@ -7,6 +7,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from PIL import Image
+from opaque_boundary import verify_opaque_boundary
 
 path = Path(sys.argv[1])
 mode = sys.argv[2] if len(sys.argv) > 2 else 'circle'
@@ -61,6 +62,8 @@ with TemporaryDirectory(prefix='fade-phantom-') as directory:
         assert interior_black and artwork
         if input_has_alpha:
             assert exterior and border
+        else:
+            print('Full opaque boundary audit:', verify_opaque_boundary(image, png))
     assert hashlib.sha256(path.read_bytes()).hexdigest() == checksum
     print(mode, image.size, stats, 'black=', interior_black, 'artwork=', artwork,
           'existing exterior=', exterior, 'antialiased edge=', border)
