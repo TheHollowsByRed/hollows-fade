@@ -19,7 +19,7 @@ result = []
 done = Event()
 offline = Event()
 files = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
-         '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.ico': 'image/x-icon'}
+         '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon'}
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):

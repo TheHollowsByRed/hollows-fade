@@ -12,7 +12,7 @@ def package(target):
     (target / 'app').mkdir()
     for name in ('main.mjs', 'style.css', 'engine.mjs', 'worker.mjs', 'zip.mjs',
                  'png.mjs', 'export.mjs', 'favicon.ico', 'icon-180.png', 'icon-192.png',
-                 'icon-512.png', 'icon-maskable.png'):
+                 'icon-512.png', 'icon-maskable.png', 'raven-rose.webp', 'upload-raven.webp'):
         shutil.copyfile(source / 'app' / name, target / 'app' / name)
 
 

@@ -55,3 +55,10 @@ The owner approved the design, source-code licence and publication. See [RELEASE
 3. Wait for the Pages DNS check and certificate, then enable **Enforce HTTPS**. Run **Deploy Fade to GitHub Pages** from `main` and verify the manifest, worker scope and offline reload at the custom domain.
 
 GitHub Actions uses the repository's Pages setting for the hostname. [GitHub Pages custom domain setup](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
+
+## Local v1.1.0 design preview
+
+On `develop/v1.1.0-visual`, run `./launch-fade` to review the responsive
+gothic header, new icon, navigation and drop area. Use **Settings** to show
+the editor before choosing files. The header slot is reserved pending the
+owner's confirmation of the master Hollows crest. The live v1.0.0 site and tag remain the release baseline.

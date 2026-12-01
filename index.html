@@ -14,30 +14,40 @@
 <script type="module" src="./app/main.mjs"></script>
 </head>
 <body>
+<div class="fade-frame">
 <header class="site-header">
-  <div class="masthead">
-    <div class="identity">
-      <span class="logo-slot"><img src="./app/icon-192.png" alt="" width="64" height="64"></span>
-      <span class="identity-name">The Hollows <span class="divider" aria-hidden="true">|</span> Fade</span>
-    </div>
-    <button id="install" class="install" type="button">Install Fade</button>
+  <img class="hero-raven hero-raven-left" src="./app/raven-rose.webp" alt="" width="494" height="432">
+  <img class="hero-raven hero-raven-right" src="./app/raven-rose.webp" alt="" width="494" height="432">
+  <div class="hero-title">
+    <span class="title-rule" aria-hidden="true"><b></b></span>
+    <h1><span class="title-hollows">The Hollows</span><span class="title-fade">Fade</span></h1>
+    <p class="subtitle">Background removal</p>
+    <div class="crest-slot" aria-hidden="true"></div>
+    <p class="slogan">Let the background fade, not the detail.</p>
   </div>
 </header>
 <main>
-  <section class="intro" aria-labelledby="title">
-    <div><p class="brand">The Hollows Legacy</p><h1 id="title">Fade<span>.</span></h1><p class="slogan">Let the background fade, not the detail.</p></div>
-    <p class="privacy"><span aria-hidden="true"></span> Images stay on this device</p>
-  </section>
-  <div class="studio">
+  <nav class="tool-nav" aria-label="Fade actions">
+    <button id="single-image" type="button"><span class="picture-mark" aria-hidden="true"></span>Single Image</button>
+    <button id="batch-entry" type="button"><span class="picture-mark picture-stack" aria-hidden="true"></span>Batch Process</button>
+    <button id="open-settings" type="button"><span aria-hidden="true">⚙︎</span>Settings</button>
+    <button id="open-about" type="button"><span aria-hidden="true">ⓘ</span>About Fade</button>
+  </nav>
+  <div id="drop">
+    <img class="drop-raven drop-raven-left" src="./app/upload-raven.webp" alt="" width="353" height="179">
+    <img class="drop-raven drop-raven-right" src="./app/upload-raven.webp" alt="" width="353" height="179">
+    <label for="files" class="drop-label">
+      <span class="picture-mark upload-symbol" aria-hidden="true"></span>
+      <strong>Drag &amp; Drop Images Here</strong>
+      <span>or choose image files</span>
+      <small>PNG, JPEG, WebP, AVIF, BMP</small>
+    </label>
+    <input id="files" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp" multiple>
+  </div>
+  <p class="privacy">Images stay on this device</p>
+  <div class="studio" id="studio" hidden>
     <aside class="panel controls" aria-labelledby="settings-title">
       <div class="panel-heading"><h2 id="settings-title">Background removal</h2></div>
-      <div id="drop">
-        <span class="upload-symbol" aria-hidden="true">＋</span>
-        <label for="files" class="button primary">Choose images</label>
-        <input id="files" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp" multiple>
-        <p>or drag and drop here</p>
-        <small>PNG, JPEG, WebP, AVIF, BMP</small>
-      </div>
       <form id="settings">
         <label>Removal mode <select id="mode"><option value="auto">Automatic</option><option value="circle">Circular logo</option><option value="rounded">Rounded-square logo</option><option value="general">General background</option><option value="manual">Manual correction</option></select></label>
         <label class="range-label"><span>Tolerance <output id="tolerance-value">22</output></span><input id="tolerance" type="range" min="0" max="100" value="22"></label>
@@ -87,8 +97,15 @@
   </div>
 </main>
 <footer>
-  <div class="footer-brand"><strong>MadeByRed</strong><span class="footer-divider" aria-hidden="true"></span><span>The Hollows Legacy</span></div>
+  <div class="footer-brand"><span>The Hollows | Fade</span><span class="footer-divider" aria-hidden="true"></span><strong>MadeByRed</strong></div>
+  <button id="install" class="install" type="button">Install Fade</button>
 </footer>
+</div>
+<dialog id="about-fade" aria-labelledby="about-title">
+  <h2 id="about-title">The Hollows | Fade</h2>
+  <p>Remove backgrounds and export transparent PNGs. Fade processes images locally and works offline after the first visit.</p>
+  <button id="close-about" type="button" autofocus>Close</button>
+</dialog>
 <dialog id="install-help" aria-labelledby="install-title"><h2 id="install-title">Install Fade</h2><p id="install-message"></p><button id="install-close" type="button">Close</button></dialog>
 </body>
 </html>

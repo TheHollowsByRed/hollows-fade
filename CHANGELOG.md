@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.0 (local preview)
+
+- Rebuilt the approved gothic reference with functional navigation, a responsive drop zone and the existing editor.
+- Added the simplified Fade icon to the favicon and installation assets.
+- Reserved the centre position for the exact Hollows master crest.
+
 ## v1.0.0
 
 Initial public release.

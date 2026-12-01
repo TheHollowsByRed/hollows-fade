@@ -37,8 +37,26 @@ try {
     bitmap.close();
   }
   const doc = frame.contentDocument;
-  await wait(() => doc.querySelector('.logo-slot img').naturalWidth === 192, 'official header icon');
   const $ = id => doc.getElementById(id);
+  await wait(() => doc.querySelector('.hero-raven').naturalWidth === 494, 'header raven artwork');
+  assert($('studio').hidden, 'workspace should be collapsed before use');
+  $('open-about').click();
+  assert($('about-fade').open, 'About opens');
+  $('close-about').click();
+  assert(!$('about-fade').open, 'About closes');
+  const originalClick = $('files').click;
+  let selectedMode;
+  $('files').click = function () { selectedMode = this.multiple; };
+  try {
+    $('single-image').click();
+    assert(selectedMode === false, 'Single Image opens single-file selection');
+    $('batch-entry').click();
+    assert(selectedMode === true, 'Batch Process opens multi-file selection');
+  } finally {
+    $('files').click = originalClick;
+  }
+  $('open-settings').click();
+  assert(!$('studio').hidden && doc.activeElement === $('mode'), 'Settings reveals and focuses the editor');
   assert(doc.documentElement.scrollWidth <= frame.clientWidth, 'mobile width overflow');
   frame.style.width = '1200px';
   await new Promise(resolve => requestAnimationFrame(resolve));
@@ -61,13 +79,19 @@ try {
   $('files').files = transfer.files;
   $('files').dispatchEvent(new Event('change'));
   $('mode').value = 'circle';
-  $('batch').click();
+  $('batch-entry').click();
   await wait(() => !$('download').disabled, 'batch processing');
   const preview = $('canvas').getContext('2d');
   const rgba = (x, y) => [...preview.getImageData(x, y, 1, 1).data].join();
   assert(rgba(0, 0) === '0,0,0,0', 'exterior alpha');
   assert(rgba(50, 50) === '0,0,0,255', 'protected black');
   assert(!$('zip').disabled && $('progress').value === 2, 'batch completion');
+  for (const width of [390, 320]) {
+    frame.style.width = width + 'px';
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    assert(doc.documentElement.scrollWidth <= frame.clientWidth, 'populated mobile workspace overflow at ' + width + 'px');
+  }
+  frame.style.width = '1200px';
   $('before').click();
   await wait(() => rgba(0, 0) === '0,0,0,255', 'original view');
   $('after').click();
@@ -205,9 +229,9 @@ try {
   const {scope} = await frame.contentWindow.navigator.serviceWorker.ready;
   assert(new URL(scope).pathname === appPath, 'service worker scope');
   const cacheNames = await frame.contentWindow.caches.keys();
-  assert(cacheNames.includes('hollows-fade:' + scope + ':v7'), 'redesigned app cache');
+  assert(cacheNames.includes('hollows-fade:' + scope + ':v8'), 'redesigned app cache');
   const offlineDoc = frame.contentDocument;
-  await wait(() => offlineDoc.querySelector('.logo-slot img').naturalWidth === 192, 'offline header icon');
+  await wait(() => offlineDoc.querySelector('.hero-raven').naturalWidth === 494, 'offline header artwork');
   const offlineWindow = frame.contentWindow;
   const offlineTransfer = new offlineWindow.DataTransfer();
   offlineTransfer.items.add(new offlineWindow.File([blob], 'offline.png', {type: 'image/png'}));

@@ -18,6 +18,7 @@ let redo = [];
 let stroke;
 let cursor;
 let installPrompt;
+let settingsOpen = false;
 
 function message(id, text, tone = '') {
   const element = $(id);
@@ -35,6 +36,9 @@ function jobStatus(job, text, tone = '') {
 }
 
 function syncControls() {
+  $('studio').hidden = !jobs.length && !settingsOpen;
+  $('single-image').disabled = Boolean(busy);
+  $('batch-entry').disabled = Boolean(busy);
   for (const id of ['process', 'clear']) $(id).disabled = !active || Boolean(busy);
   $('batch').disabled = !jobs.length || Boolean(busy);
   $('cancel').disabled = !busy;
@@ -181,8 +185,10 @@ function add(files) {
   }
   if (!jobs.length) return status('Choose a PNG, JPEG, WebP, AVIF or BMP image.', 'error');
   status(jobs.length + ' image(s) queued.' + (skipped ? ' ' + skipped + ' unsupported file(s) skipped.' : ''));
-  if (!active) select(jobs[0]);
-  else syncControls();
+  if (!active) {
+    select(jobs[0]);
+    $('studio').scrollIntoView({block: 'start'});
+  } else syncControls();
 }
 
 function guardSize(file) {
@@ -405,7 +411,28 @@ canvas.onkeydown = async event => {
   }
 };
 
-$('files').onchange = event => { add(event.target.files); event.target.value = ''; };
+function chooseFiles(multiple) {
+  const input = $('files');
+  input.multiple = multiple;
+  input.click();
+}
+
+$('single-image').onclick = () => chooseFiles(false);
+$('batch-entry').onclick = () => jobs.length ? run(jobs) : chooseFiles(true);
+$('open-settings').onclick = () => {
+  settingsOpen = true;
+  syncControls();
+  $('mode').focus();
+};
+$('open-about').onclick = () => $('about-fade').showModal();
+$('close-about').onclick = () => $('about-fade').close();
+$('drop').querySelector('label').onclick = () => { $('files').multiple = true; };
+$('files').oncancel = () => { $('files').multiple = true; };
+$('files').onchange = event => {
+  add(event.target.files);
+  event.target.value = '';
+  event.target.multiple = true;
+};
 document.addEventListener('dragover', event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); });
 document.addEventListener('drop', event => { if (event.dataTransfer.files.length) event.preventDefault(); });
 $('drop').ondragover = event => { event.preventDefault(); $('drop').classList.add('active'); };
@@ -424,6 +451,7 @@ $('clear').onclick = () => {
   $('queue').replaceChildren();
   $('progress').value = 0;
   select(undefined);
+  $('files').focus();
   status('Choose an image to begin.');
   exportStatus('');
 };

@@ -109,3 +109,20 @@ Physical device tests and browser-driven installation are pending.
   the production app reloaded with the official logo and a synthetic circular
   logo test returned RGBA (0, 0, 0, 0) at a corner and RGBA (0, 0, 0, 255) at
   its centre.
+
+## v1.1.0 local preview
+
+- All nine automated checks passed. Chrome and Firefox passed the refactored
+  navigation, responsive editor, export, ZIP and cache version 8 checks.
+  The original opaque Phantom boundaries passed their full Chrome and Firefox
+  checks. Chrome reported no installability errors on localhost.
+- The approved icon's RGB channels were unchanged during alpha correction.
+  The source-derived outline contains 1,389,084 fully opaque pixels, including
+  77,681 exact pure black pixels. Outside its edge band, 173,688 pixels
+  have alpha zero. The 9,720 fractional edge samples match the approved source.
+  Standard PNG and ICO icons have transparent corners and exact opaque black pixels, including at 16 pixels. The separate Android
+  maskable icon uses a black backing so the platform can apply its own mask.
+- The wide `Main Crest Detailed.png` matches the visual description of the
+  master crest. Final selection is awaiting owner confirmation. The source
+  files and the generated crest from the interface reference were left intact.
+  Physical installation and touch testing on Hex and Sable 2.0 remain pending.
