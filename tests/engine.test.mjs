@@ -96,3 +96,25 @@ test('lossless PNG encoder retains RGBA values and dimensions', async () => {
   }
   assert.deepEqual(decoded, Buffer.from(source));
 });
+
+test('export filenames are safe and unique across case and Unicode normalization', async () => {
+  const {exportName} = await import('../app/export.mjs');
+  const used = new Set();
+  assert.equal(exportName('Logo.png', used), 'Logo-fade.png');
+  assert.equal(exportName('logo.jpg', used), 'logo-fade-2.png');
+  assert.equal(exportName('../bad?.png', used), '_bad_-fade.png');
+  assert.equal(exportName('Café.png', used), 'Café-fade.png');
+  assert.equal(exportName('Cafe\u0301.png', used), 'Café-fade-2.png');
+});
+
+test('colour reduction preserves all alpha levels and exact RGB endpoints', async () => {
+  const {reduceColours} = await import('../app/export.mjs');
+  const data = Uint8ClampedArray.of(0, 0, 0, 255, 255, 255, 255, 0, 123, 65, 198, 105);
+  const before = data.slice();
+  reduceColours(data, 100);
+  assert.deepEqual(data, before);
+  reduceColours(data, 25);
+  assert.deepEqual(data.slice(0, 8), before.slice(0, 8));
+  assert.equal(data[11], 105);
+  assert.notDeepEqual(data.slice(8, 11), before.slice(8, 11));
+});

@@ -9,3 +9,6 @@
 - Verified both opaque Phantom variants across the full image, including actual browser PNG exports.
 - Documented the privacy audit and the private Salem, Hex and Sable 2.0 acceptance workflows.
 - Renamed the default bulk download to `The Hollows - Fade Images.zip`.
+- Redesigned the workspace with Hollows Legacy branding, responsive panels, thumbnail and status queue, preview toggles and install guidance.
+- Added original quality, lossless, colour optimisation and adjustable under-1-MB PNG export modes.
+- Added collision-safe ZIP entries and a manual GitHub Pages workflow that publishes only the static app allowlist.

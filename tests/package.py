@@ -11,7 +11,7 @@ def package(target):
         shutil.copyfile(source / name, target / name)
     (target / 'app').mkdir()
     for name in ('main.mjs', 'style.css', 'engine.mjs', 'worker.mjs', 'zip.mjs',
-                 'png.mjs', 'icon-192.png', 'icon-512.png'):
+                 'png.mjs', 'export.mjs', 'icon-192.png', 'icon-512.png'):
         shutil.copyfile(source / 'app' / name, target / 'app' / name)
 
 

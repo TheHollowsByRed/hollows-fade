@@ -7,3 +7,10 @@
 5. Run synthetic and Phantom regression checks, validate the static production payload in Linux browsers and measure performance.
 6. Verify installation and usability on Hex and Sable 2.0, including Android memory usage and real touch gestures. Resolve any release blockers.
 7. Obtain license and GitHub deployment approval and review the publication allowlist.
+
+## Phase 2
+
+1. Preserve the validated removal engine while redesigning the workspace and export interactions.
+2. Verify export controls, filename collisions, opaque Phantom regression, offline behavior and installability using the staged Pages package.
+3. Present the design and proposed licence for owner review. Finish physical installation and touch checks on supported devices.
+4. After approval, create the repository, run the manual Pages deployment and verify the live HTTPS site and its worker scope.

@@ -6,6 +6,8 @@
 - **Intended repository** `hollows-fade`
 - **Platforms** Browser on Salem, Hex and Sable 2.0, with installation where supported.
 
-Provide local-only image processing, single and sequential batch workflows, deterministic exterior detection, protected circular and rounded-square interiors, general removal, manual erase and restore, history, preview colours and zoom. Preserve dimensions, RGB and artwork away from adjusted edges. Produce transparent PNGs and ZIP exports, with optional lossless compression. Provide accessible controls, clear progress and cancellation, and offline operation with managed updates.
+Provide local-only image processing, single and sequential batch workflows, deterministic exterior detection, protected circular and rounded-square interiors, general removal, manual erase and restore, history, preview colours and zoom. Preserve dimensions, RGB and artwork away from adjusted edges. Produce transparent PNGs and ZIP exports, with original quality, lossless optimisation, explicit colour reduction and an under-1-MB target with user-authorized limits. Provide accessible controls, clear progress and cancellation, and offline operation with managed updates.
 
-The interface uses black, silver and blood-red. The interim icon is original lettering and does not use the official crest. The app requires no accounts, API keys or remote image services. See STORAGE.md for the MadeByRed policy.
+The interface uses #000000, #C0C0C0 and #A90024, with a thumbnail queue and adaptive preview and edit tools. The interim icon is original lettering and does not use the official crest. The app requires no accounts, API keys or remote image services. See STORAGE.md for the MadeByRed policy.
+
+The planned Pages project is `MadeByRed/hollows-fade`. Owner approval of the design and licence is required before publication.

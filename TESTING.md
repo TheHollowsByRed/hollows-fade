@@ -61,3 +61,13 @@ adb reverse tcp:8000 tcp:8000
 On Sable, open `http://localhost:8000` in Chrome. Test touch editing and zoom, one full-size logo, a small batch, cancellation and downloads. Try the browser's installation option, if offered. Reopen after removing the forwarding connection to check the cached app and process another image offline. Record browser version, image dimensions, queue size and any memory-related interruption. Remove the temporary forward with `adb reverse --remove tcp:8000`. A private HTTPS preview is an alternative if USB debugging is unavailable, subject to separate approval.
 
 Physical device tests and browser-driven installation are pending.
+
+## Phase 2 release candidate
+
+- Nine Node checks passed, including safe case-insensitive and Unicode-normalized ZIP names, and colour reduction that retains alpha and exact black.
+- Headless Chrome and Firefox passed at desktop and 390-pixel mobile viewport widths under `/hollows-fade/`. Coverage included thumbnails, queue completion, batch processing, original and result views, keyboard brush correction, undo and redo, and reloading and processing with the app network unavailable.
+- Both browsers verified the bulk archive filename, duplicate entry suffixes, lossless decoded pixels, original export dimensions, colour-reduced alpha and black, and an explicit target resize. A test image over 1 MB stayed at full quality and dimensions when both limits were 100%, and resized from 720 × 720 to 360 × 360 only after the limit was changed to 50%.
+- The opaque circular Phantom download in Chrome and opaque rounded-square Phantom download in Firefox repeated the full-image boundary audit with the prior counts.
+- Chrome DevTools reported no installability errors on localhost. Physical install, standalone launch and touch tests on Hex and Sable 2.0 are pending. Hosted HTTPS and live GitHub Actions execution are pending approval.
+- The production workflow is manual and publishes the same allowlisted directory used by the local smoke test. The removal engine and MadeByRed storage policy are unchanged.
+- The production allowlist contained 13 static app files. A review of 58 Git path and blob pairs across history and the index found only the two generated icons and no private images, credential signatures or absolute home paths.

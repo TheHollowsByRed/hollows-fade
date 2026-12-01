@@ -1,5 +1,5 @@
 import {makeZip} from './zip.mjs';
-import {optimizePng} from './png.mjs';
+import {exportName, prepareExport, targetBytes, toPng} from './export.mjs';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
@@ -7,6 +7,8 @@ const context = canvas.getContext('2d', {willReadFrequently: true});
 const format = bytes => bytes < 1000 ? bytes + ' B' : bytes < 1000000
   ? (bytes / 1000).toFixed(1) + ' kB' : (bytes / 1000000).toFixed(2) + ' MB';
 const jobs = [];
+const filenames = new Set();
+let thumbnailQueue = Promise.resolve();
 let active;
 let busy;
 let previewToken = 0;
@@ -17,21 +19,44 @@ let stroke;
 let cursor;
 let installPrompt;
 
-const status = text => { $('status').textContent = text; };
-const png = surface => new Promise((resolve, reject) => surface.toBlob(
-  blob => blob ? resolve(blob) : reject(new Error('PNG encoding failed.')), 'image/png',
-));
+function message(id, text, tone = '') {
+  const element = $(id);
+  element.textContent = text;
+  element.dataset.tone = tone;
+  element.hidden = !text;
+}
+
+const status = (text, tone) => message('status', text, tone);
+const exportStatus = (text, tone) => message('export-status', text, tone);
+
+function jobStatus(job, text, tone = '') {
+  job.label.textContent = text;
+  job.label.dataset.tone = tone;
+}
 
 function syncControls() {
-  for (const id of ['process', 'before', 'clear']) $(id).disabled = !active || Boolean(busy);
+  for (const id of ['process', 'clear']) $(id).disabled = !active || Boolean(busy);
   $('batch').disabled = !jobs.length || Boolean(busy);
   $('cancel').disabled = !busy;
+  $('cancel').hidden = !busy;
+  $('before').disabled = !active?.output || Boolean(busy);
+  $('after').disabled = !active?.output || Boolean(busy);
   $('download').disabled = !active?.output || Boolean(busy);
   $('zip').disabled = !jobs.some(job => job.output) || Boolean(busy);
   $('undo').disabled = !history.length || before || Boolean(busy);
   $('tool').disabled = Boolean(busy);
   $('redo').disabled = !redo.length || before || Boolean(busy);
-  $('queue').disabled = Boolean(busy);
+  for (const job of jobs) {
+    job.button.disabled = Boolean(busy);
+    job.button.setAttribute('aria-pressed', job === active);
+  }
+  for (const id of ['export-mode', 'quality', 'scale']) $(id).disabled = Boolean(busy);
+  $('queue-count').textContent = jobs.length;
+  $('queue-empty').hidden = Boolean(jobs.length);
+  $('preview-name').textContent = active?.file.name ?? 'No image selected';
+  $('viewport').dataset.editing = !before && $('tool').value !== 'view';
+  $('before').setAttribute('aria-pressed', before || !active?.output);
+  $('after').setAttribute('aria-pressed', !before && Boolean(active?.output));
   $('files').disabled = Boolean(busy);
 }
 
@@ -68,8 +93,6 @@ async function select(job) {
   active = job;
   cursor = undefined;
   before = false;
-  $('before').setAttribute('aria-pressed', 'false');
-  $('before').textContent = 'Show original';
   syncControls();
   try {
     if (job) await draw(job.output || job.file);
@@ -86,19 +109,80 @@ async function select(job) {
   }
 }
 
+function thumbnail(job, image) {
+  thumbnailQueue = thumbnailQueue.then(async () => {
+    if (!job.button.isConnected) return;
+    try {
+      guardSize(job.file);
+      const bitmap = await createImageBitmap(job.file);
+      const thumbnail = document.createElement('canvas');
+      try {
+        guardDimensions(bitmap);
+        const scale = 48 / Math.max(bitmap.width, bitmap.height);
+        thumbnail.width = Math.max(1, Math.round(bitmap.width * scale));
+        thumbnail.height = Math.max(1, Math.round(bitmap.height * scale));
+        thumbnail.getContext('2d').drawImage(bitmap, 0, 0, thumbnail.width, thumbnail.height);
+        const blob = await toPng(thumbnail);
+        if (!job.button.isConnected) return;
+        job.thumbnailUrl = URL.createObjectURL(blob);
+        image.src = job.thumbnailUrl;
+      } finally {
+        bitmap.close();
+      }
+    } catch {
+      // A thumbnail failure does not stop the queue.
+    }
+  });
+}
+
+const thumbnails = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    thumbnails.unobserve(entry.target);
+    const job = jobs.find(item => item.button === entry.target);
+    if (job) thumbnail(job, job.button.querySelector('img'));
+  }
+}, {root: $('queue')});
+
 function add(files) {
   if (busy || !files.length) return;
+  const allowed = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/bmp', 'image/x-ms-bmp']);
+  let skipped = 0;
   for (const file of files) {
-    if (!file.type.startsWith('image/')) continue;
-    const base = file.name.replace(/\.[^.]+$/, '').replace(/[\\/]/g, '_');
-    const name = base + '-fade' + (jobs.length ? '-' + (jobs.length + 1) : '') + '.png';
-    jobs.push({file, name});
-    $('queue').add(new Option(file.name, jobs.length - 1));
+    if (!allowed.has(file.type)) {
+      skipped++;
+      continue;
+    }
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'queue-item';
+    button.title = file.name;
+    const image = document.createElement('img');
+    image.alt = '';
+    const copy = document.createElement('span');
+    copy.className = 'queue-copy';
+    const name = document.createElement('strong');
+    name.textContent = file.name;
+    const label = document.createElement('small');
+    copy.append(name, label);
+    button.append(image, copy);
+    item.append(button);
+    const job = {file, name: exportName(file.name, filenames), button, label};
+    jobs.push(job);
+    jobStatus(job, 'Ready');
+    button.onclick = () => {
+      status(job.output ? sizeNote(job) : 'Ready to process ' + job.file.name);
+      exportStatus('');
+      select(job);
+    };
+    $('queue').append(item);
+    thumbnails.observe(button);
   }
-  if (!jobs.length) return status('Choose a supported image file.');
-  $('queue').selectedIndex = jobs.indexOf(active) < 0 ? 0 : jobs.indexOf(active);
-  select(jobs[$('queue').selectedIndex]);
-  status(jobs.length + ' image(s) ready.');
+  if (!jobs.length) return status('Choose a PNG, JPEG, WebP, AVIF or BMP image.', 'error');
+  status(jobs.length + ' image(s) queued.' + (skipped ? ' ' + skipped + ' unsupported file(s) skipped.' : ''));
+  if (!active) select(jobs[0]);
+  else syncControls();
 }
 
 function guardSize(file) {
@@ -139,27 +223,15 @@ async function processJob(job, settings, signal) {
       worker.postMessage({pixels: pixels.buffer, width: surface.width, height: surface.height, options: settings}, [pixels.buffer]);
     });
     work.putImageData(new ImageData(new Uint8ClampedArray(changed.pixels), surface.width, surface.height), 0, 0);
-    return await encode(work, settings.compress);
+    return await toPng(surface);
   } finally {
     bitmap.close();
     surface.width = surface.height = 1;
   }
 }
 
-async function encode(surface, compress) {
-  const standard = await png(surface.canvas);
-  let output = standard;
-  if (compress && standard.size >= 1_000_000 && 'CompressionStream' in window) {
-    const optimized = await optimizePng(surface);
-    if (optimized.size < standard.size) output = optimized;
-  }
-  return {output, standardSize: standard.size, compress};
-}
-
 function sizeNote(job) {
-  const target = job.compress ? job.output.size < 1_000_000 ? ' · under 1 MB'
-    : ' · 1 MB target not reached at the original dimensions and colour quality' : '';
-  return 'Original ' + format(job.file.size) + ' · PNG ' + format(job.output.size) + target;
+  return 'Input ' + format(job.file.size) + ' · Result ' + format(job.output.size);
 }
 
 async function run(list) {
@@ -169,7 +241,7 @@ async function run(list) {
   syncControls();
   const settings = Object.fromEntries(['tolerance', 'refine', 'radius'].map(id => [id, +$(id).value]));
   settings.mode = $('mode').value;
-  settings.compress = $('compress').checked;
+  exportStatus('');
   const progress = $('progress');
   progress.max = list.length;
   progress.value = 0;
@@ -178,21 +250,26 @@ async function run(list) {
     for (const job of list) {
       if (controller.signal.aborted) break;
       status('Processing ' + job.file.name + ' (' + (progress.value + 1) + '/' + list.length + ')');
+      jobStatus(job, 'Processing…');
       try {
         const result = await processJob(job, settings, controller.signal);
         controller.signal.throwIfAborted();
         if (job === active) remember(job.output || job.file);
-        Object.assign(job, result);
-        $('queue').options[jobs.indexOf(job)].textContent = job.file.name + ' · ' + format(job.output.size);
+        job.output = result;
+        jobStatus(job, 'Done · ' + format(result.size), 'success');
       } catch (error) {
-        if (!controller.signal.aborted) errors.push(job.file.name + ' — ' + error.message);
+        if (controller.signal.aborted) jobStatus(job, job.output ? 'Previous result kept' : 'Cancelled');
+        else {
+          errors.push(job.file.name + ' · ' + error.message);
+          jobStatus(job, job.output ? 'Failed · previous result kept' : 'Failed', 'error');
+        }
       }
       progress.value++;
     }
     await select(active);
     status(controller.signal.aborted ? 'Cancelled. Completed PNGs are still available.'
       : errors.length ? errors.join(' · ') : list.length === 1 ? sizeNote(list[0])
-      : list.length + ' images processed. ' + list.filter(job => job.compress && job.output.size >= 1_000_000).length + ' missed the compression target.');
+      : list.length + ' images processed.', errors.length ? 'error' : controller.signal.aborted ? '' : 'success');
   } finally {
     busy = undefined;
     syncControls();
@@ -257,10 +334,11 @@ async function finishStroke() {
   busy = new AbortController();
   syncControls();
   try {
-    const rendered = await encode(context, $('compress').checked);
+    const rendered = await toPng(canvas);
     busy.signal.throwIfAborted();
     remember(previous);
-    Object.assign(job, rendered);
+    job.output = rendered;
+    jobStatus(job, 'Edited · ' + format(rendered.size), 'success');
     status(sizeNote(job));
   } catch (error) {
     await draw(previous);
@@ -276,6 +354,7 @@ async function stepHistory(from, to) {
   to.push(active.output || active.file);
   const value = from.pop();
   active.output = value === active.file ? undefined : value;
+  jobStatus(active, active.output ? 'Done · ' + format(active.output.size) : 'Ready');
   await draw(value);
   syncControls();
 }
@@ -335,28 +414,34 @@ $('drop').ondrop = event => { event.preventDefault(); $('drop').classList.remove
 $('settings').onsubmit = event => { event.preventDefault(); if (active) run([active]); };
 $('batch').onclick = () => run(jobs);
 $('cancel').onclick = () => busy?.abort();
-$('queue').onchange = async () => {
-  const job = jobs[$('queue').selectedIndex];
-  if (!job) return;
-  status(job.output ? sizeNote(job) : 'Ready to process ' + job.file.name);
-  await select(job);
-};
 $('clear').onclick = () => {
+  for (const job of jobs) {
+    thumbnails.unobserve(job.button);
+    if (job.thumbnailUrl) URL.revokeObjectURL(job.thumbnailUrl);
+  }
   jobs.length = 0;
+  filenames.clear();
   $('queue').replaceChildren();
   $('progress').value = 0;
   select(undefined);
   status('Choose an image to begin.');
+  exportStatus('');
 };
-$('before').onclick = async () => {
-  before = !before;
-  $('before').setAttribute('aria-pressed', before);
-  $('before').textContent = before ? 'Show result' : 'Show original';
-  await draw((!before && active.output) || active.file);
+
+async function showVersion(original) {
+  if (!active || busy) return;
+  before = original;
   syncControls();
-};
+  try {
+    await draw((!before && active.output) || active.file);
+  } catch (error) {
+    status(error.message, 'error');
+  }
+}
+$('before').onclick = () => showVersion(true);
+$('after').onclick = () => showVersion(false);
+$('tool').onchange = syncControls;
 $('mode').onchange = () => { $('radius-label').hidden = $('mode').value !== 'rounded'; };
-$('tolerance').oninput = () => { $('tolerance-value').value = $('tolerance').value; };
 $('zoom').oninput = sizePreview;
 window.addEventListener('resize', sizePreview);
 $('backdrop').onchange = $('color').oninput = () => {
@@ -367,34 +452,96 @@ $('backdrop').onchange = $('color').oninput = () => {
 };
 $('undo').onclick = () => stepHistory(history, redo);
 $('redo').onclick = () => stepHistory(redo, history);
-$('download').onclick = () => save(active.output, active.name);
-$('zip').onclick = async () => {
-  busy = new AbortController();
+function updateExportOptions() {
+  const mode = $('export-mode').value;
+  $('quality-control').hidden = !['colour', 'target'].includes(mode);
+  $('scale-control').hidden = mode !== 'target';
+  $('quality-value').value = $('quality').value + '%';
+  $('scale-value').value = $('scale').value + '%';
+  $('export-help').textContent = {
+    original: 'Original dimensions and colour quality.',
+    lossless: 'Smaller PNG when possible. Pixels and dimensions are preserved.',
+    colour: 'Reduces colour detail at the same dimensions. Transparency is preserved.',
+    target: 'Tries lossless first. Settings below 100% permit colour reduction or resizing to try to reach 1 MB.',
+  }[mode];
+  exportStatus('');
+}
+$('export-mode').onchange = $('quality').oninput = $('scale').oninput = updateExportOptions;
+
+function exportNote(job, result, mode) {
+  const details = ['Input ' + format(job.file.size), 'PNG ' + format(result.blob.size)];
+  if (result.width) details.push(result.width + ' × ' + result.height);
+  if (result.quality < 100) details.push(result.quality + '% colour detail');
+  if (result.scale < 100) details.push(result.scale + '% dimensions');
+  if (mode === 'target') details.push(result.blob.size < targetBytes ? 'Under 1 MB' : '1 MB target could not be reached within your settings');
+  return details.join(' · ');
+}
+
+async function download(list, zip) {
+  if (busy || !list.length) return;
+  const controller = new AbortController();
+  busy = controller;
   syncControls();
-  status('Creating ZIP…');
+  const options = {mode: $('export-mode').value, quality: +$('quality').value, scale: +$('scale').value};
+  const entries = [];
+  const notes = [];
+  let missed = 0;
+  let adjusted = 0;
   try {
-    const blob = await makeZip(jobs.filter(job => job.output).map(job => ({name: job.name, blob: job.output})), busy.signal);
-    busy.signal.throwIfAborted();
-    save(blob, 'The Hollows - Fade Images.zip');
-    status('ZIP ready · ' + format(blob.size));
+    for (const job of list) {
+      exportStatus('Preparing ' + job.file.name + ' (' + (entries.length + 1) + '/' + list.length + ')');
+      const result = await prepareExport(job.output, options, controller.signal);
+      entries.push({name: job.name, blob: result.blob});
+      if (options.mode === 'target' && result.blob.size >= targetBytes) missed++;
+      if (result.quality < 100 || result.scale < 100) adjusted++;
+      notes.push(exportNote(job, result, options.mode));
+    }
+    const blob = zip ? await makeZip(entries, controller.signal) : entries[0].blob;
+    controller.signal.throwIfAborted();
+    save(blob, zip ? 'The Hollows - Fade Images.zip' : entries[0].name);
+    exportStatus(zip ? 'ZIP ready · ' + entries.length + ' PNGs · ' + format(blob.size)
+      + (adjusted ? ' · ' + adjusted + ' exported with adjusted colour or dimensions' : '')
+      + (missed ? ' · ' + missed + ' missed the 1 MB target' : '') : notes[0], missed ? '' : 'success');
   } catch (error) {
-    status(busy.signal.aborted ? 'ZIP cancelled.' : error.message);
+    exportStatus(controller.signal.aborted ? 'Export cancelled.' : error.message, controller.signal.aborted ? '' : 'error');
   } finally {
     busy = undefined;
     syncControls();
   }
-};
+}
+$('download').onclick = () => download(active?.output ? [active] : [], false);
+$('zip').onclick = () => download(jobs.filter(job => job.output), true);
 
+const installHelp = $('install-help');
+function markInstalled() {
+  $('install').hidden = true;
+}
 addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   installPrompt = event;
-  $('install').hidden = false;
 });
+addEventListener('appinstalled', markInstalled);
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) markInstalled();
+$('install-close').onclick = () => installHelp.close();
 $('install').onclick = async () => {
-  await installPrompt?.prompt();
-  installPrompt = undefined;
-  $('install').hidden = true;
+  if (installPrompt) {
+    const prompt = installPrompt;
+    installPrompt = undefined;
+    try {
+      await prompt.prompt();
+      if ((await prompt.userChoice).outcome === 'accepted') markInstalled();
+    } catch {
+      status('The browser could not start installation. Try its menu.', 'error');
+    }
+    return;
+  }
+  $('install-message').textContent = 'Open your browser’s menu and look for Install app or Add to Home Screen. On iPhone, use Safari’s Share menu. If installation is unavailable, you can use Fade in this tab.';
+  installHelp.showModal();
 };
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => status('Offline setup failed. Reload over HTTPS or localhost.'));
+  navigator.serviceWorker.register('./sw.js').catch(() => status('Offline setup failed. Reload over HTTPS or localhost.', 'error'));
 }
+for (const id of ['tolerance', 'refine', 'radius']) {
+  $(id).oninput = () => { $(id + '-value').value = $(id).value; };
+}
+syncControls();

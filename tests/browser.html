@@ -47,7 +47,7 @@ try {
   const blob = await new Promise(resolve => image.toBlob(resolve));
   const transfer = new DataTransfer();
   transfer.items.add(new File([blob], 'logo.png', {type: 'image/png'}));
-  transfer.items.add(new File([blob], 'logo-two.png', {type: 'image/png'}));
+  transfer.items.add(new File([blob], 'logo.png', {type: 'image/png'}));
   $('files').files = transfer.files;
   $('files').dispatchEvent(new Event('change'));
   $('mode').value = 'circle';
@@ -58,6 +58,10 @@ try {
   assert(rgba(0, 0) === '0,0,0,0', 'exterior alpha');
   assert(rgba(50, 50) === '0,0,0,255', 'protected black');
   assert(!$('zip').disabled && $('progress').value === 2, 'batch completion');
+  $('before').click();
+  await wait(() => rgba(0, 0) === '0,0,0,255', 'original view');
+  $('after').click();
+  await wait(() => rgba(0, 0) === '0,0,0,0', 'result view');
   $('tool').value = 'erase';
   $('canvas').dispatchEvent(new KeyboardEvent('keydown', {key: ' '}));
   await wait(() => !$('undo').disabled && rgba(50, 50) === '0,0,0,0', 'keyboard brush');
@@ -68,6 +72,105 @@ try {
   $('redo').click();
   await wait(() => !$('undo').disabled && rgba(50, 50) === '0,0,0,0', 'redo');
   assert(rgba(50, 50) === '0,0,0,0', 'redo pixel');
+  const browser = frame.contentWindow;
+  async function capture(id) {
+    const createURL = browser.URL.createObjectURL;
+    const click = browser.HTMLAnchorElement.prototype.click;
+    let output, filename;
+    try {
+      browser.URL.createObjectURL = blob => { output = blob; return createURL.call(browser.URL, blob); };
+      browser.HTMLAnchorElement.prototype.click = function () { filename = this.download; };
+      $(id).click();
+      await wait(() => filename && $('cancel').disabled, 'export download');
+      return {output, filename};
+    } finally {
+      browser.URL.createObjectURL = createURL;
+      browser.HTMLAnchorElement.prototype.click = click;
+    }
+  }
+  const archive = await capture('zip');
+  assert(archive.filename === 'The Hollows - Fade Images.zip', 'ZIP filename');
+  const buffer = await archive.output.arrayBuffer();
+  const zip = new DataView(buffer);
+  const names = [];
+  let offset = 0;
+  while (zip.getUint32(offset, true) === 0x04034b50) {
+    const length = zip.getUint16(offset + 26, true);
+    names.push(new TextDecoder().decode(new Uint8Array(buffer, offset + 30, length)));
+    offset += 30 + length + zip.getUint16(offset + 28, true) + zip.getUint32(offset + 18, true);
+  }
+  assert(names.join(',') === 'logo-fade.png,logo-fade-2.png', 'duplicate ZIP entry names');
+  assert(doc.querySelectorAll('#queue button').length === 2, 'queue cards');
+  await wait(() => doc.querySelector('#queue img')?.complete && doc.querySelector('#queue img')?.naturalWidth, 'queue thumbnail');
+
+  function setOption(id, value, event = 'change') {
+    $(id).value = value;
+    $(id).dispatchEvent(new Event(event));
+  }
+  const full = await capture('download');
+  setOption('export-mode', 'lossless');
+  const lossless = await capture('download');
+  assert(lossless.output.size <= full.output.size, 'lossless export grew');
+  async function pixels(blob) {
+    const decoded = await createImageBitmap(blob);
+    ctx.clearRect(0, 0, 100, 100);
+    ctx.drawImage(decoded, 0, 0);
+    decoded.close();
+    return ctx.getImageData(0, 0, 100, 100).data;
+  }
+  const fullPixels = await pixels(full.output);
+  const losslessPixels = await pixels(lossless.output);
+  assert(fullPixels.every((value, index) => value === losslessPixels[index]), 'lossless pixels changed');
+  setOption('export-mode', 'colour');
+  setOption('quality', '25', 'input');
+  const colour = await capture('download');
+  const colourImage = await createImageBitmap(colour.output);
+  assert(colourImage.width === 100 && colourImage.height === 100, 'colour export resized');
+  ctx.clearRect(0, 0, 100, 100);
+  ctx.drawImage(colourImage, 0, 0);
+  assert([...ctx.getImageData(0, 0, 1, 1).data].join() === '0,0,0,0', 'colour export exterior alpha');
+  assert([...ctx.getImageData(45, 45, 1, 1).data].join() === '0,0,0,0', 'colour export kept brush alpha');
+  assert([...ctx.getImageData(35, 35, 1, 1).data].join() === '0,0,0,255', 'colour export opaque black');
+  colourImage.close();
+
+  $('clear').click();
+  image.width = image.height = 720;
+  const noise = ctx.createImageData(720, 720);
+  let seed = 123456;
+  for (let i = 0; i < noise.data.length; i++) {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    noise.data[i] = i % 4 === 3 ? 255 : seed & 255;
+  }
+  ctx.putImageData(noise, 0, 0);
+  const large = await new Promise(resolve => image.toBlob(resolve));
+  assert(large.size >= 1000000, 'target fixture size');
+  const largeFiles = new browser.DataTransfer();
+  largeFiles.items.add(new browser.File([large], 'target.png', {type: 'image/png'}));
+  $('files').files = largeFiles.files;
+  $('files').dispatchEvent(new Event('change'));
+  $('mode').value = 'manual';
+  $('process').click();
+  await wait(() => !$('download').disabled, 'target fixture processing');
+  setOption('export-mode', 'target');
+  setOption('quality', '100', 'input');
+  setOption('scale', '100', 'input');
+  const unchanged = await capture('download');
+  assert(unchanged.output.size >= 1000000 && $('export-status').textContent.includes('could not be reached'), 'target lowered quality without permission');
+  setOption('scale', '50', 'input');
+  const resized = await capture('download');
+  const bitmap = await createImageBitmap(resized.output);
+  assert(bitmap.width === 360 && bitmap.height === 360 && resized.output.size < 1000000, 'explicit target resize');
+  bitmap.close();
+  assert($('canvas').width === 720, 'export changed working dimensions');
+
+  $('install').click();
+  if ($('install-help').open) {
+    assert($('install-message').textContent.includes('Add to Home Screen'), 'install fallback instructions');
+    $('install-close').click();
+  }
+
   const fixtureMode = await (await fetch('/fixture-mode')).text();
   if (fixtureMode) {
     const original = await (await fetch('/fixture.png')).blob();
@@ -80,18 +183,9 @@ try {
     $('mode').value = fixtureMode;
     $('process').click();
     await wait(() => !$('download').disabled, 'private fixture processing');
-    let output;
-    const createURL = browser.URL.createObjectURL;
-    const click = browser.HTMLAnchorElement.prototype.click;
-    try {
-      browser.URL.createObjectURL = blob => { output = blob; return createURL.call(browser.URL, blob); };
-      browser.HTMLAnchorElement.prototype.click = () => {};
-      $('download').click();
-    } finally {
-      browser.URL.createObjectURL = createURL;
-      browser.HTMLAnchorElement.prototype.click = click;
-    }
-    assert(output?.type === 'image/png', 'private fixture PNG export');
+    setOption('export-mode', 'original');
+    const {output} = await capture('download');
+    assert(output.type === 'image/png', 'private fixture PNG export');
     await fetch('/fixture-export', {method: 'POST', body: output});
   }
   await fetch('/disable-app-network', {method: 'POST'});
@@ -110,7 +204,7 @@ try {
   await wait(() => !offlineDoc.querySelector('#download').disabled, 'offline processing').catch(error => {
     throw new Error(error.message + ' · ' + offlineDoc.querySelector('#status').textContent);
   });
-  await record('PASS desktop and mobile layouts, batch worker, transparent alpha, protected black, keyboard brush, undo/redo and offline processing');
+  await record('PASS desktop and mobile layouts, batch worker, transparent alpha, protected black, keyboard brush, undo/redo, thumbnails, export modes, ZIP duplicates and offline processing');
 } catch (error) {
   await record('FAIL ' + error.message);
 }

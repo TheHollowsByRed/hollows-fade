@@ -10,13 +10,14 @@ function chunk(type, bytes) {
   return output;
 }
 
-export async function optimizePng(context) {
+export async function optimizePng(context, signal) {
   const {width, height} = context.canvas;
   const {data} = context.getImageData(0, 0, width, height);
   const stride = width * 4;
   let y = 0;
   const rows = new ReadableStream({
     pull(controller) {
+      signal?.throwIfAborted();
       if (y === height) return controller.close();
       const candidates = Array.from({length: 3}, () => new Uint8Array(stride + 1));
       const scores = [0, 0, 0];

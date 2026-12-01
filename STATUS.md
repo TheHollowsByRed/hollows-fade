@@ -9,3 +9,9 @@ Remaining before release include real-device tests on Hex and Sable 2.0, Android
 The opaque Phantom variants passed a full-image audit against a border reference derived independently from each input. The local launcher serves the public allowlist on loopback and passed a private-path denial check. The repository has no remote. Fade uses the standard MadeByRed Git author from STORAGE.md. The first local commit retains its original Codex identity.
 
 Owner acceptance on Salem and real-device checks on Hex and Sable 2.0 precede any release. The proposed license and GitHub publication remain pending owner approval.
+
+## Phase 2
+
+The owner verified automatic, circular and rounded-square removal, bulk processing and ZIP exports on Salem before this redesign. Phase 2 adds the new layout, thumbnail queue, install guidance and explicit PNG export controls. The removal engine remains the same.
+
+An allowlisted, manually triggered Pages workflow targets `MadeByRed/hollows-fade` after approval. Design and licence approval, physical installation checks and live hosting verification remain open.
