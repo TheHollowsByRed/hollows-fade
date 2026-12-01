@@ -71,3 +71,9 @@ Physical device tests and browser-driven installation are pending.
 - Chrome DevTools reported no installability errors on localhost. Physical install, standalone launch and touch tests on Hex and Sable 2.0 are pending. Hosted HTTPS and live GitHub Actions execution are pending approval.
 - The production workflow is manual and publishes the same allowlisted directory used by the local smoke test. The removal engine and MadeByRed storage policy are unchanged.
 - The production allowlist contained 13 static app files. A review of 58 Git path and blob pairs across history and the index found only the two generated icons and no private images, credential signatures or absolute home paths.
+
+## Branding and custom-domain candidate
+
+- Chrome and Firefox passed the browser suite at both `/` and `/hollows-fade/`, including offline processing, the corresponding service-worker scope and cache version 5. Use `FADE_TEST_ROOT=1` with the browser test to simulate the custom-domain root.
+- Desktop and mobile previews were inspected. The stylesheet and temporary icons were checked for grayscale and pure-red values. Matte silver on secondary black measured 10.46:1 and white on blood red measured 10.01:1. Chrome reported no installability errors on localhost.
+- Parsed the Pages workflow and ran its hostname check locally with the intended domain and the default Pages hostname. GitHub, DNS and live HTTPS checks await approval.

@@ -6,12 +6,14 @@ import sys
 from tempfile import TemporaryDirectory
 from threading import Thread, Event
 from io import BytesIO
+from os import environ
 from package import package
 
 root = Path(__file__).resolve().parents[1]
 browser = sys.argv[1]
 fixture = Path(sys.argv[2]).read_bytes() if len(sys.argv) > 2 else None
 fixture_mode = sys.argv[3] if len(sys.argv) > 3 else 'circle'
+app_path = '/' if environ.get('FADE_TEST_ROOT') == '1' else '/hollows-fade/'
 export = []
 result = []
 done = Event()
@@ -33,10 +35,10 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(fixture_mode.encode() if fixture else b'')
             return
-        if self.path == '/':
+        if self.path.startswith('/__fade_test?'):
             path = root / 'tests/browser.html'
-        elif self.path.startswith('/hollows-fade/') and not offline.is_set():
-            name = self.path.removeprefix('/hollows-fade/') or 'index.html'
+        elif self.path.startswith(app_path) and not offline.is_set():
+            name = self.path.removeprefix(app_path) or 'index.html'
             path = build / name
             if not path.resolve().is_relative_to(build) or not path.is_file():
                 return self.send_error(404)
@@ -73,7 +75,7 @@ with TemporaryDirectory(prefix='fade-browser-') as directory:
     with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
-        url = f'http://127.0.0.1:{server.server_port}/'
+        url = f'http://127.0.0.1:{server.server_port}/__fade_test?app={app_path}'
         profile = str(Path(directory) / 'profile')
         args = (['--headless', '--profile', profile, '--no-remote'] if 'firefox' in browser else
                 ['--headless', '--disable-gpu', '--disable-background-networking', '--user-data-dir=' + profile])

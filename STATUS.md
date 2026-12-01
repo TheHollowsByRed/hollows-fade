@@ -15,3 +15,5 @@ Owner acceptance on Salem and real-device checks on Hex and Sable 2.0 precede an
 The owner verified automatic, circular and rounded-square removal, bulk processing and ZIP exports on Salem before this redesign. Phase 2 adds the new layout, thumbnail queue, install guidance and explicit PNG export controls. The removal engine remains the same.
 
 An allowlisted, manually triggered Pages workflow targets `MadeByRed/hollows-fade` after approval. Design and licence approval, physical installation checks and live hosting verification remain open.
+
+The refined release candidate uses the requested colour specifications and reserves a header slot for the official logo. The manual Pages workflow checks for `fade.thehollows.uk` before deployment. DNS and GitHub setup are pending approval.

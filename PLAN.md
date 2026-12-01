@@ -13,4 +13,4 @@
 1. Preserve the validated removal engine while redesigning the workspace and export interactions.
 2. Verify export controls, filename collisions, opaque Phantom regression, offline behavior and installability using the staged Pages package.
 3. Present the design and proposed licence for owner review. Finish physical installation and touch checks on supported devices.
-4. After approval, create the repository, run the manual Pages deployment and verify the live HTTPS site and its worker scope.
+4. After approval, create the repository, configure the Pages custom domain, apply the approved subdomain DNS record, and verify the live HTTPS site and its root worker scope after the manual deployment.

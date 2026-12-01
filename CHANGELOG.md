@@ -12,3 +12,5 @@
 - Redesigned the workspace with Hollows Legacy branding, responsive panels, thumbnail and status queue, preview toggles and install guidance.
 - Added original quality, lossless, colour optimisation and adjustable under-1-MB PNG export modes.
 - Added collision-safe ZIP entries and a manual GitHub Pages workflow that publishes only the static app allowlist.
+- Refined the interface and temporary icons to black, blood red, crimson and silver. Added a reserved header logo slot and refreshed the offline cache.
+- Prepared the manual Pages workflow for `fade.thehollows.uk`.

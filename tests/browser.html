@@ -5,6 +5,7 @@
 <iframe title="Fade test surface" style="width:390px;height:740px"></iframe>
 <script type="module">
 const frame = document.querySelector('iframe');
+const appPath = new URLSearchParams(location.search).get('app');
 const record = async message => {
   document.querySelector('#result').textContent = message;
   await fetch('/report', {method: 'POST', body: message});
@@ -19,13 +20,13 @@ const wait = async (condition, description) => {
 };
 const load = () => new Promise(resolve => {
   frame.onload = resolve;
-  frame.src = '/hollows-fade/';
+  frame.src = appPath;
 });
 try {
   await load();
   await frame.contentWindow.navigator.serviceWorker.ready;
   await wait(() => frame.contentWindow.navigator.serviceWorker.controller, 'service worker control');
-  const manifest = await (await fetch('/hollows-fade/manifest.webmanifest')).json();
+  const manifest = await (await fetch(appPath + 'manifest.webmanifest')).json();
   assert(manifest.display === 'standalone' && manifest.scope === './', 'manifest scope');
   const doc = frame.contentDocument;
   const $ = id => doc.getElementById(id);
@@ -192,6 +193,10 @@ try {
   await load();
   assert(frame.contentDocument.title === 'The Hollows | Fade', 'offline reload');
   assert(frame.contentWindow.navigator.serviceWorker.controller, 'offline controller');
+  const {scope} = await frame.contentWindow.navigator.serviceWorker.ready;
+  assert(new URL(scope).pathname === appPath, 'service worker scope');
+  const cacheNames = await frame.contentWindow.caches.keys();
+  assert(cacheNames.includes('hollows-fade:' + scope + ':v5'), 'redesigned app cache');
   const offlineDoc = frame.contentDocument;
   const offlineWindow = frame.contentWindow;
   const offlineTransfer = new offlineWindow.DataTransfer();
