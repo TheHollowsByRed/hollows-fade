@@ -28,7 +28,16 @@ try {
   await wait(() => frame.contentWindow.navigator.serviceWorker.controller, 'service worker control');
   const manifest = await (await fetch(appPath + 'manifest.webmanifest')).json();
   assert(manifest.display === 'standalone' && manifest.scope === './', 'manifest scope');
+  assert(manifest.icons.some(icon => icon.purpose === 'maskable' && icon.sizes === '512x512'), 'maskable icon');
+  for (const icon of manifest.icons) {
+    const response = await fetch(new URL(icon.src, frame.contentWindow.location.href));
+    assert(response.ok, 'installed icon available');
+    const bitmap = await createImageBitmap(await response.blob());
+    assert(icon.sizes === bitmap.width + 'x' + bitmap.height, 'installed icon dimensions');
+    bitmap.close();
+  }
   const doc = frame.contentDocument;
+  await wait(() => doc.querySelector('.logo-slot img').naturalWidth === 192, 'official header icon');
   const $ = id => doc.getElementById(id);
   assert(doc.documentElement.scrollWidth <= frame.clientWidth, 'mobile width overflow');
   frame.style.width = '1200px';
@@ -196,8 +205,9 @@ try {
   const {scope} = await frame.contentWindow.navigator.serviceWorker.ready;
   assert(new URL(scope).pathname === appPath, 'service worker scope');
   const cacheNames = await frame.contentWindow.caches.keys();
-  assert(cacheNames.includes('hollows-fade:' + scope + ':v6'), 'redesigned app cache');
+  assert(cacheNames.includes('hollows-fade:' + scope + ':v7'), 'redesigned app cache');
   const offlineDoc = frame.contentDocument;
+  await wait(() => offlineDoc.querySelector('.logo-slot img').naturalWidth === 192, 'offline header icon');
   const offlineWindow = frame.contentWindow;
   const offlineTransfer = new offlineWindow.DataTransfer();
   offlineTransfer.items.add(new offlineWindow.File([blob], 'offline.png', {type: 'image/png'}));

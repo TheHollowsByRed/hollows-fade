@@ -34,6 +34,10 @@ The shape modes protect a centred interior and rely on colour separation at the 
 
 Run `node tests/engine.test.mjs` for automated tests. See [TESTING.md](TESTING.md) for browser and private Phantom testing and [STORAGE.md](STORAGE.md) for storage. There is no package installation or compile step. Use `python3 tests/package.py /path/to/new-output-directory` to stage an explicit allowlist of public browser assets. Increment the service-worker cache version in `sw.js` when releasing a new app shell. Publishing requires approval.
 
+## Branding
+
+The full-size, alpha-corrected official artwork is `Fade.png`. The smaller header, favicon and installation assets are derived from it. The Pages package uses the smaller assets.
+
 ## GitHub Pages release
 
 The planned repository is `MadeByRed/hollows-fade`, with the public address `https://fade.thehollows.uk`. The manual workflow checks the Pages hostname before deploying and uploads only the allowlisted application.

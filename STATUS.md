@@ -18,4 +18,4 @@ An allowlisted, manually triggered Pages workflow targets `MadeByRed/hollows-fad
 
 The refined release candidate uses the requested colour specifications and reserves a header slot for the official logo. The manual Pages workflow checks for `fade.thehollows.uk` before deployment. DNS and GitHub setup are pending approval.
 
-Final typography and layout polishing is complete. The official icon, favicon and header image are pending receipt of the verified source asset. The supplied candidate inspected before integration did not have a fully opaque pure-black interior and was excluded from the repository and static package. The Pages custom-domain configuration is prepared. Publication, DNS and licence approval remain open.
+Final branding is integrated. The header, favicon and installation icons are derived from the owner-authorized alpha-only correction in `Fade.png`. The original source file remains intact and is excluded from Git and the static package. The Pages custom-domain configuration is prepared. Publication, DNS and licence approval remain open.

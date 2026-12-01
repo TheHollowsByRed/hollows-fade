@@ -6,3 +6,6 @@ private/
 .env*
 
 __pycache__/
+
+# Unmodified private branding source
+/a_high_detail_gothic_logo_on_transparent_backgrou.png

@@ -15,3 +15,4 @@
 - Refined the interface and temporary icons to black, blood red, crimson and silver. Added a reserved header logo slot and refreshed the offline cache.
 - Prepared the manual Pages workflow for `fade.thehollows.uk`.
 - Increased small interface text sizes and refined the gothic header and MadeByRed footer. Updated the app shell to cache version 6.
+- Integrated the official Fade artwork from the verified alpha-only correction, added favicon and installation sizes, and refreshed the offline shell to cache version 7.

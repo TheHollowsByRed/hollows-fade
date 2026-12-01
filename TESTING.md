@@ -82,3 +82,11 @@ Physical device tests and browser-driven installation are pending.
 
 - The supplied candidate was a 1254 × 1254 RGBA PNG with 95,505 alpha-zero pixels, including all four corners. Its centre was RGBA (0, 0, 0, 253), and it contained zero pixels with RGBA (0, 0, 0, 255). Full interior opacity could not be verified. The source was left intact and excluded from Git and the static package.
 - Chrome at the custom-domain root and Firefox at the Pages project subpath passed the expanded layout, export and offline suites with cache version 6. The two opaque Phantom browser outputs repeated the reference boundary checks.
+
+## Official logo verification
+
+- The saved `Fade.png` retained its 1254 × 1254 dimensions and matched the source RGB channels byte-for-byte across all 1,572,516 pixels. The original file's SHA-256 was unchanged.
+- The source-derived silhouette contains 1,451,435 fully opaque pixels, including 276,902 exact RGBA (0, 0, 0, 255) pixels. The centre is exact opaque black. Outside the outer edge band, all 111,169 pixels have alpha 0. The 8,813 fractional-alpha samples in that band match the source exactly.
+- The original artwork is kept out of Git and the Pages package. The corrected asset is tracked. The package uses the resized header and PWA PNGs, a 16, 32 and 48 pixel ICO, a 180 pixel Apple touch icon and a separately padded 512 pixel maskable icon.
+- To repeat the full-source comparison without writing any files, run `python3 -B tests/branding.py --verify-only /path/to/original.png`.
+- All nine Node tests passed. Chrome at the custom-domain root and Firefox at the Pages project subpath passed the final browser suite with the official icon assets, offline cache version 7 and unchanged Phantom boundary results. Chrome reported no PWA installability errors. Real-device installation and live public hosting remain untested.
