@@ -96,3 +96,16 @@ Physical device tests and browser-driven installation are pending.
 - Reviewed the reachable history and the release index for private images, credentials, personal email addresses and private paths. The released artwork is limited to the approved corrected Fade logo and its icon derivatives. The original source remains ignored.
 - Verified the 18-file Pages allowlist, including the MIT license and branding notice. Browser scripts and cached assets use same-origin paths. Chrome and Firefox passed the release candidate's local export and offline suites. All nine automated tests passed.
 - Production certificate, HTTPS enforcement, service worker and installability verification are pending the repository deployment and DNS connection.
+
+## v1.0.0 production verification
+
+- Both authoritative Cloudflare nameservers, Cloudflare's public resolver and
+  Google's public resolver returned the expected CNAME.
+- Verified the trusted Let's Encrypt certificate for `fade.thehollows.uk` and
+  HTTPS responses on all four resolved GitHub Pages IPv4 edges. GitHub Pages
+  HTTPS enforcement is enabled and the HTTP URL redirects to HTTPS.
+- Chrome reported no installability errors at the live HTTPS origin. The
+  service worker controlled the site root. After disabling the browser network,
+  the production app reloaded with the official logo and a synthetic circular
+  logo test returned RGBA (0, 0, 0, 0) at a corner and RGBA (0, 0, 0, 255) at
+  its centre.

@@ -46,7 +46,7 @@ branding artwork and derived icons are reserved under [BRANDING.md](BRANDING.md)
 
 ## GitHub Pages release
 
-The planned repository is `MadeByRed/hollows-fade`, with the public address `https://fade.thehollows.uk`. The manual workflow checks the Pages hostname before deploying and uploads only the allowlisted application.
+The [public repository](https://github.com/MadeByRed/hollows-fade) deploys Fade to [fade.thehollows.uk](https://fade.thehollows.uk/) with HTTPS enforcement. The manual workflow checks the Pages hostname before deploying and uploads only the allowlisted application.
 
 The owner approved the design, source-code licence and publication. See [RELEASE.md](RELEASE.md) for the release and DNS details. The GitHub Pages setup is:
 

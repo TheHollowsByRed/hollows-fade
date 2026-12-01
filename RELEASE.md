@@ -1,7 +1,6 @@
 # Fade v1.0.0 release
 
-The initial public release targets `MadeByRed/hollows-fade` and
-`https://fade.thehollows.uk` on GitHub Pages. The app source code is licensed
+The initial public release is published as [v1.0.0](https://github.com/MadeByRed/hollows-fade/releases/tag/v1.0.0) and is live at [fade.thehollows.uk](https://fade.thehollows.uk/) on GitHub Pages. The app source code is licensed
 under MIT. The official artwork is reserved under [BRANDING.md](BRANDING.md).
 
 ## Release contents
@@ -34,7 +33,13 @@ Pages DNS check and certificate succeed, enable Enforce HTTPS.
 
 ## Verification
 
-See [TESTING.md](TESTING.md) for local checks. Once DNS is connected, confirm the
-live site's HTTPS certificate, public files, service worker scope, offline
-reload and processing, and Chrome installability. Actual standalone
-installation on physical devices remains a separate acceptance check.
+The [Pages deployment](https://github.com/MadeByRed/hollows-fade/actions/runs/46693983167)
+completed successfully. Both authoritative Cloudflare nameservers and the tested
+public resolvers returned the expected CNAME. GitHub Pages issued a valid
+Let's Encrypt certificate for the custom hostname, and HTTP redirects to HTTPS.
+
+Chrome reported no PWA installability errors with the production worker scoped
+to the site root. With network access disabled after a first visit, Fade
+reloaded, displayed its official logo and processed a synthetic image with an
+alpha-zero exterior and an opaque black centre. See [TESTING.md](TESTING.md).
+Physical standalone installation on Hex and Sable 2.0 has yet to be tested.
