@@ -2,6 +2,8 @@
 
 ## v1.1.0 (local preview)
 
+- Replaced the tall header with a compact horizontal banner and kept primary desktop controls within the viewport. Longer settings, queues and export options scroll within their panels.
+
 - Rebuilt the approved gothic reference with functional navigation, a responsive drop zone and the existing editor.
 - Added the simplified Fade icon to the favicon and installation assets.
 - Centred the confirmed wide Hollows master crest beneath the title and added it to the offline cache.

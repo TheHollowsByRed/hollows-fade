@@ -58,7 +58,8 @@ GitHub Actions uses the repository's Pages setting for the hostname. [GitHub Pag
 
 ## Local v1.1.0 design preview
 
-On `develop/v1.1.0-visual`, run `./launch-fade` to review the responsive
-gothic header, new icon, navigation and drop area. Use **Settings** to show
-the editor before choosing files. The header uses the confirmed wide master
+On `develop/v1.1.0-visual`, run `./launch-fade --port 8001` to review the
+compact banner and editor from a separate local origin. Look for **v1.1.0
+preview** in the footer. On small screens, use **Settings** to show the editor
+before choosing files. The header uses the confirmed wide master
 Hollows crest, centred beneath the title. The live v1.0.0 site and tag remain the release baseline.

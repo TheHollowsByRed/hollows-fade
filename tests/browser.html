@@ -75,6 +75,27 @@ try {
   await new Promise(resolve => requestAnimationFrame(resolve));
   verifyCrest();
   assert(doc.documentElement.scrollWidth <= frame.clientWidth, 'desktop width overflow');
+  assert(doc.querySelector('meta[name="application-version"]').content === '1.1.0', 'preview version identity');
+  function verifyDesktopFit() {
+    const view = frame.contentWindow;
+    for (const id of ['process', 'batch', 'download', 'zip', 'undo', 'redo', 'open-settings']) {
+      const control = $(id).getBoundingClientRect();
+      assert(control.top >= 0 && control.bottom <= view.innerHeight + 1, id + ' fits the desktop viewport');
+    }
+    assert($('viewport').clientHeight >= 135, 'usable desktop preview height');
+    assert(doc.documentElement.scrollHeight <= view.innerHeight + 1, 'desktop needs page scrolling');
+    assert(getComputedStyle($('settings')).overflowY === 'auto', 'settings scroll internally');
+    assert(getComputedStyle(doc.querySelector('.export-body')).overflowY === 'auto', 'export options scroll internally');
+  }
+  for (const [width, height] of [[1280, 640], [1024, 600]]) {
+    frame.style.width = width + 'px';
+    frame.style.height = height + 'px';
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    verifyCrest();
+    verifyDesktopFit();
+  }
+  frame.style.width = '1200px';
+  frame.style.height = '740px';
   const image = doc.createElement('canvas');
   image.width = image.height = 100;
   const ctx = image.getContext('2d');
@@ -206,6 +227,16 @@ try {
   setOption('scale', '100', 'input');
   const unchanged = await capture('download');
   assert(unchanged.output.size >= 1000000 && $('export-status').textContent.includes('could not be reached'), 'target lowered quality without permission');
+  $('mode').value = 'rounded';
+  $('mode').dispatchEvent(new Event('change'));
+  frame.style.width = '1024px';
+  frame.style.height = '600px';
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  verifyDesktopFit();
+  assert(doc.querySelector('.export-body').scrollHeight > doc.querySelector('.export-body').clientHeight,
+    'expanded optimization options can scroll');
+  frame.style.width = '1200px';
+  frame.style.height = '740px';
   setOption('scale', '50', 'input');
   const resized = await capture('download');
   const bitmap = await createImageBitmap(resized.output);
@@ -243,7 +274,7 @@ try {
   const {scope} = await frame.contentWindow.navigator.serviceWorker.ready;
   assert(new URL(scope).pathname === appPath, 'service worker scope');
   const cacheNames = await frame.contentWindow.caches.keys();
-  assert(cacheNames.includes('hollows-fade:' + scope + ':v9'), 'redesigned app cache');
+  assert(cacheNames.includes('hollows-fade:' + scope + ':v10'), 'redesigned app cache');
   const offlineDoc = frame.contentDocument;
   await wait(() => offlineDoc.querySelector('.hero-raven').naturalWidth === 494, 'offline header artwork');
   await wait(() => offlineDoc.querySelector('.crest-slot img').naturalWidth === 2172, 'offline master crest');

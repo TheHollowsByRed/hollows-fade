@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<meta name="application-version" content="1.1.0">
 <meta name="theme-color" content="#000000">
 <title>The Hollows | Fade</title>
 <link rel="manifest" href="./manifest.webmanifest">
@@ -19,32 +20,31 @@
   <img class="hero-raven hero-raven-left" src="./app/raven-rose.webp" alt="" width="494" height="432">
   <img class="hero-raven hero-raven-right" src="./app/raven-rose.webp" alt="" width="494" height="432">
   <div class="hero-title">
-    <span class="title-rule" aria-hidden="true"><b></b></span>
     <h1><span class="title-hollows">The Hollows</span><span class="title-fade">Fade</span></h1>
-    <p class="subtitle">Background removal</p>
     <div class="crest-slot"><img src="./app/hollows-master-crest.png" alt="The Hollows master crest" width="2172" height="724"></div>
     <p class="slogan">Let the background fade, not the detail.</p>
   </div>
 </header>
 <main>
-  <nav class="tool-nav" aria-label="Fade actions">
-    <button id="single-image" type="button"><span class="picture-mark" aria-hidden="true"></span>Single Image</button>
-    <button id="batch-entry" type="button"><span class="picture-mark picture-stack" aria-hidden="true"></span>Batch Process</button>
-    <button id="open-settings" type="button"><span aria-hidden="true">⚙︎</span>Settings</button>
-    <button id="open-about" type="button"><span aria-hidden="true">ⓘ</span>About Fade</button>
-  </nav>
-  <div id="drop">
-    <img class="drop-raven drop-raven-left" src="./app/upload-raven.webp" alt="" width="353" height="179">
-    <img class="drop-raven drop-raven-right" src="./app/upload-raven.webp" alt="" width="353" height="179">
-    <label for="files" class="drop-label">
-      <span class="picture-mark upload-symbol" aria-hidden="true"></span>
-      <strong>Drag &amp; Drop Images Here</strong>
-      <span>or choose image files</span>
-      <small>PNG, JPEG, WebP, AVIF, BMP</small>
-    </label>
-    <input id="files" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp" multiple>
+  <div class="entry-bar">
+    <nav class="tool-nav" aria-label="Fade actions">
+      <button id="single-image" type="button"><span class="picture-mark" aria-hidden="true"></span>Single Image</button>
+      <button id="batch-entry" type="button"><span class="picture-mark picture-stack" aria-hidden="true"></span>Batch Process</button>
+      <button id="open-settings" type="button"><span aria-hidden="true">⚙︎</span>Settings</button>
+      <button id="open-about" type="button"><span aria-hidden="true">ⓘ</span>About Fade</button>
+    </nav>
+    <div id="drop">
+      <img class="drop-raven drop-raven-left" src="./app/upload-raven.webp" alt="" width="353" height="179">
+      <img class="drop-raven drop-raven-right" src="./app/upload-raven.webp" alt="" width="353" height="179">
+      <label for="files" class="drop-label">
+        <span class="picture-mark upload-symbol" aria-hidden="true"></span>
+        <strong>Drag &amp; Drop Images Here</strong>
+        <span>or choose image files</span>
+        <small>PNG, JPEG, WebP, AVIF, BMP</small>
+      </label>
+      <input id="files" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp" multiple>
+    </div>
   </div>
-  <p class="privacy">Images stay on this device</p>
   <div class="studio" id="studio" hidden>
     <aside class="panel controls" aria-labelledby="settings-title">
       <div class="panel-heading"><h2 id="settings-title">Background removal</h2></div>
@@ -53,8 +53,8 @@
         <label class="range-label"><span>Tolerance <output id="tolerance-value">22</output></span><input id="tolerance" type="range" min="0" max="100" value="22"></label>
         <label class="range-label"><span>Edge refinement <output id="refine-value">1</output></span><input id="refine" type="range" min="0" max="4" value="1"></label>
         <label id="radius-label" class="range-label" hidden><span>Corner radius <output id="radius-value">22</output></span><input id="radius" type="range" min="4" max="38" value="22"></label>
-        <div class="process-actions"><button class="primary" id="process" type="submit" disabled>Process image</button><button type="button" id="batch" disabled>Process all</button><button type="button" id="cancel" hidden disabled>Cancel</button></div>
       </form>
+      <div class="process-actions"><button class="primary" id="process" type="submit" form="settings" disabled>Process image</button><button type="button" id="batch" disabled>Process all</button><button type="button" id="cancel" hidden disabled>Cancel</button></div>
       <div class="activity"><progress id="progress" max="1" value="0" aria-label="Processing progress"></progress><p id="status" role="status">Choose an image to begin.</p></div>
     </aside>
     <section class="panel workspace" aria-labelledby="preview-title">
@@ -89,20 +89,21 @@
           <p id="export-help">Original dimensions and colour quality.</p>
           <label class="range-label" id="quality-control" hidden><span>Colour detail <output id="quality-value">100%</output></span><input id="quality" type="range" min="25" max="100" value="100"></label>
           <label class="range-label" id="scale-control" hidden><span>Dimension limit <output id="scale-value">100%</output></span><input id="scale" type="range" min="25" max="100" value="100"></label>
-          <div class="export-actions"><button id="download" class="primary" disabled>Download PNG</button><button id="zip" disabled>Export ZIP</button></div>
-          <p id="export-status" role="status" hidden></p>
         </div>
+        <div class="export-actions"><button id="download" class="primary" disabled>Download PNG</button><button id="zip" disabled>Export ZIP</button></div>
+        <p id="export-status" role="status" hidden></p>
       </section>
     </aside>
   </div>
 </main>
 <footer>
-  <div class="footer-brand"><span>The Hollows | Fade</span><span class="footer-divider" aria-hidden="true"></span><strong>MadeByRed</strong></div>
+  <div class="footer-brand"><span>The Hollows | Fade</span><span class="build-label">v1.1.0 preview</span><span class="footer-divider" aria-hidden="true"></span><strong>MadeByRed</strong></div>
+  <p class="privacy">Images stay on this device</p>
   <button id="install" class="install" type="button">Install Fade</button>
 </footer>
 </div>
 <dialog id="about-fade" aria-labelledby="about-title">
-  <h2 id="about-title">The Hollows | Fade</h2>
+  <h2 id="about-title">The Hollows | Fade v1.1.0</h2>
   <p>Remove backgrounds and export transparent PNGs. Fade processes images locally and works offline after the first visit.</p>
   <button id="close-about" type="button" autofocus>Close</button>
 </dialog>

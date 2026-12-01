@@ -19,6 +19,7 @@ let stroke;
 let cursor;
 let installPrompt;
 let settingsOpen = false;
+const desktopLayout = matchMedia('(min-width: 1000px)');
 
 function message(id, text, tone = '') {
   const element = $(id);
@@ -36,7 +37,7 @@ function jobStatus(job, text, tone = '') {
 }
 
 function syncControls() {
-  $('studio').hidden = !jobs.length && !settingsOpen;
+  $('studio').hidden = !desktopLayout.matches && !jobs.length && !settingsOpen;
   $('single-image').disabled = Boolean(busy);
   $('batch-entry').disabled = Boolean(busy);
   for (const id of ['process', 'clear']) $(id).disabled = !active || Boolean(busy);
@@ -187,7 +188,7 @@ function add(files) {
   status(jobs.length + ' image(s) queued.' + (skipped ? ' ' + skipped + ' unsupported file(s) skipped.' : ''));
   if (!active) {
     select(jobs[0]);
-    $('studio').scrollIntoView({block: 'start'});
+    if (!desktopLayout.matches) $('studio').scrollIntoView({block: 'start'});
   } else syncControls();
 }
 
@@ -471,7 +472,8 @@ $('after').onclick = () => showVersion(false);
 $('tool').onchange = syncControls;
 $('mode').onchange = () => { $('radius-label').hidden = $('mode').value !== 'rounded'; };
 $('zoom').oninput = sizePreview;
-window.addEventListener('resize', sizePreview);
+desktopLayout.addEventListener('change', syncControls);
+new ResizeObserver(sizePreview).observe($('viewport'));
 $('backdrop').onchange = $('color').oninput = () => {
   const value = $('backdrop').value;
   $('color').hidden = value !== 'custom';

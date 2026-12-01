@@ -127,3 +127,11 @@ Physical device tests and browser-driven installation are pending.
   title, the original 3:1 aspect ratio at desktop and mobile widths, and
   rendering after an offline reload with cache version 9.
   Physical installation and touch testing on Hex and Sable 2.0 remain pending.
+
+### Compact viewport preview
+
+Chrome and Firefox checked the compact editor at 1280 × 640 and 1024 × 600
+CSS pixels. The page fit without vertical scrolling at those sizes, while
+processing, export and history buttons stayed visible. Expanded export options
+scrolled within their panel. The 320 and 390 pixel mobile checks and offline
+reload checks passed with cache version 10.
