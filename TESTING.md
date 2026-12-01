@@ -135,3 +135,16 @@ CSS pixels. The page fit without vertical scrolling at those sizes, while
 processing, export and history buttons stayed visible. Expanded export options
 scrolled within their panel. The 320 and 390 pixel mobile checks and offline
 reload checks passed with cache version 10.
+
+### Approved horizontal banner
+
+The supplied banner was saved losslessly after clearing the generated emblem
+from its alpha channel. The saved banner has 743,196 alpha-zero pixels,
+including each exterior corner. All remaining visible RGB values and their
+alpha are exact. The original master crest remains byte-identical and is
+centred as a separate layer.
+
+Chrome and Firefox passed the short desktop viewport, mobile, export and
+offline checks with cache version 11. The opaque circular and rounded-square
+Phantom exports passed the full boundary comparison. Chrome reported no
+local PWA installability errors.

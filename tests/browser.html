@@ -38,7 +38,7 @@ try {
   }
   const doc = frame.contentDocument;
   const $ = id => doc.getElementById(id);
-  await wait(() => doc.querySelector('.hero-raven').naturalWidth === 494, 'header raven artwork');
+  await wait(() => doc.querySelector('.banner-artwork').naturalWidth === 2172, 'approved banner');
   assert($('studio').hidden, 'workspace should be collapsed before use');
   $('open-about').click();
   assert($('about-fade').open, 'About opens');
@@ -61,13 +61,14 @@ try {
   await wait(() => crest.naturalWidth === 2172 && crest.naturalHeight === 724, 'master crest');
   function verifyCrest() {
     const mark = crest.getBoundingClientRect();
-    const title = doc.querySelector('.hero-title h1').getBoundingClientRect();
+    const artwork = doc.querySelector('.banner-artwork').getBoundingClientRect();
     const header = doc.querySelector('.site-header').getBoundingClientRect();
     const centre = box => (box.left + box.right) / 2;
     assert(Math.abs(centre(mark) - centre(header)) < 1, 'crest centring');
-    assert(Math.abs(centre(mark) - centre(title)) < 1, 'crest and title alignment');
+    assert(Math.abs(centre(mark) - centre(artwork)) < 1, 'crest and banner alignment');
     assert(Math.abs(mark.width / mark.height - 3) < 0.01, 'crest aspect ratio');
-    assert(mark.top > title.bottom, 'crest under title');
+    assert(mark.top > artwork.top + artwork.height / 2 && mark.bottom <= artwork.bottom, 'crest within the banner');
+    assert(doc.querySelector('.slogan').getBoundingClientRect().top >= artwork.bottom, 'slogan under banner');
   }
   verifyCrest();
   assert(doc.documentElement.scrollWidth <= frame.clientWidth, 'mobile width overflow');
@@ -82,7 +83,7 @@ try {
       const control = $(id).getBoundingClientRect();
       assert(control.top >= 0 && control.bottom <= view.innerHeight + 1, id + ' fits the desktop viewport');
     }
-    assert($('viewport').clientHeight >= 135, 'usable desktop preview height');
+    assert($('viewport').clientHeight >= 135, 'usable desktop preview height (' + $('viewport').clientHeight + 'px at ' + view.innerWidth + ' × ' + view.innerHeight + ')');
     assert(doc.documentElement.scrollHeight <= view.innerHeight + 1, 'desktop needs page scrolling');
     assert(getComputedStyle($('settings')).overflowY === 'auto', 'settings scroll internally');
     assert(getComputedStyle(doc.querySelector('.export-body')).overflowY === 'auto', 'export options scroll internally');
@@ -274,9 +275,9 @@ try {
   const {scope} = await frame.contentWindow.navigator.serviceWorker.ready;
   assert(new URL(scope).pathname === appPath, 'service worker scope');
   const cacheNames = await frame.contentWindow.caches.keys();
-  assert(cacheNames.includes('hollows-fade:' + scope + ':v10'), 'redesigned app cache');
+  assert(cacheNames.includes('hollows-fade:' + scope + ':v11'), 'redesigned app cache');
   const offlineDoc = frame.contentDocument;
-  await wait(() => offlineDoc.querySelector('.hero-raven').naturalWidth === 494, 'offline header artwork');
+  await wait(() => offlineDoc.querySelector('.banner-artwork').naturalWidth === 2172, 'offline banner artwork');
   await wait(() => offlineDoc.querySelector('.crest-slot img').naturalWidth === 2172, 'offline master crest');
   const offlineWindow = frame.contentWindow;
   const offlineTransfer = new offlineWindow.DataTransfer();

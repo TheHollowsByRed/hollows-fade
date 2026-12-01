@@ -3,7 +3,7 @@ from argparse import ArgumentParser
 from collections import Counter
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from branding import corrected_alpha, silhouette, write_icons
 
@@ -53,11 +53,6 @@ def prepare_icon(path):
 def prepare_ornaments(path):
     with Image.open(path) as image:
         assert image.size == (1672, 941), 'Unexpected v1.1 interface reference dimensions'
-        wing = image.crop((26, 30, 520, 462)).convert('RGB')
-        # The crop deliberately excludes the reference title and central crest.
-        # Remove the curved outer frame remnant at the top-left of the crop.
-        ImageDraw.Draw(wing).polygon([(0, 0), (36, 0), (0, 34)], fill='black')
-        wing.save(APP / 'raven-rose.webp', quality=88, method=6)
         image.crop((165, 644, 518, 823)).convert('RGB').save(
             APP / 'upload-raven.webp', quality=83, method=6)
 
