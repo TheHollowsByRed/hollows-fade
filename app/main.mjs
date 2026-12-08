@@ -1,8 +1,11 @@
 import {makeZip} from './zip.mjs';
+import {timestampPng} from './png.mjs';
 import {exportName, prepareExport, targetBytes, toPng} from './export.mjs';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
+const originalImage = $('original-image');
+const processedImage = $('processed-image');
 const context = canvas.getContext('2d', {willReadFrequently: true});
 const format = bytes => bytes < 1000 ? bytes + ' B' : bytes < 1000000
   ? (bytes / 1000).toFixed(1) + ' kB' : (bytes / 1000000).toFixed(2) + ' MB';
@@ -12,13 +15,16 @@ let thumbnailQueue = Promise.resolve();
 let active;
 let busy;
 let previewToken = 0;
+let originalFile;
+let originalUrl;
+let processedUrl;
 let before = false;
 let history = [];
 let redo = [];
 let stroke;
 let cursor;
 let installPrompt;
-let settingsOpen = false;
+let preparedExport;
 const desktopLayout = matchMedia('(min-width: 1000px)');
 
 function message(id, text, tone = '') {
@@ -37,15 +43,18 @@ function jobStatus(job, text, tone = '') {
 }
 
 function syncControls() {
-  $('studio').hidden = !desktopLayout.matches && !jobs.length && !settingsOpen;
+  const canViewResult = Boolean(active && (active.output || $('tool').value !== 'view'));
+  const showOriginalView = before || Boolean(active && !canViewResult);
+  $('comparison').dataset.view = showOriginalView ? 'original' : 'result';
+  $('comparison').dataset.pending = Boolean(active && !active.output && (busy || showOriginalView));
   $('single-image').disabled = Boolean(busy);
   $('batch-entry').disabled = Boolean(busy);
   for (const id of ['process', 'clear']) $(id).disabled = !active || Boolean(busy);
   $('batch').disabled = !jobs.length || Boolean(busy);
   $('cancel').disabled = !busy;
   $('cancel').hidden = !busy;
-  $('before').disabled = !active?.output || Boolean(busy);
-  $('after').disabled = !active?.output || Boolean(busy);
+  $('before').disabled = !active || Boolean(busy);
+  $('after').disabled = !canViewResult || Boolean(busy);
   $('download').disabled = !active?.output || Boolean(busy);
   $('zip').disabled = !jobs.some(job => job.output) || Boolean(busy);
   $('undo').disabled = !history.length || before || Boolean(busy);
@@ -59,20 +68,63 @@ function syncControls() {
   $('queue-count').textContent = jobs.length;
   $('queue-empty').hidden = Boolean(jobs.length);
   $('preview-name').textContent = active?.file.name ?? 'No image selected';
-  $('viewport').dataset.editing = !before && $('tool').value !== 'view';
-  $('before').setAttribute('aria-pressed', before || !active?.output);
-  $('after').setAttribute('aria-pressed', !before && Boolean(active?.output));
+  $('viewport').dataset.editing = !showOriginalView && $('tool').value !== 'view';
+  $('before').setAttribute('aria-pressed', showOriginalView);
+  $('after').setAttribute('aria-pressed', !showOriginalView && canViewResult);
   $('files').disabled = Boolean(busy);
 }
 
 function sizePreview() {
   const zoom = Number($('zoom').value) / 100;
-  const fit = Math.min(1, $('viewport').clientWidth / canvas.width, $('viewport').clientHeight / canvas.height);
-  canvas.style.width = Math.max(1, canvas.width * fit * zoom) + 'px';
+  for (const [image, viewport, width, height] of [
+    [canvas, $('viewport'), canvas.width, canvas.height],
+    [originalImage, $('original-viewport'), originalImage.naturalWidth, originalImage.naturalHeight],
+  ]) {
+    if (!width || !height || !viewport.clientWidth || !viewport.clientHeight) continue;
+    const fit = Math.min(1, viewport.clientWidth / width, viewport.clientHeight / height);
+    const renderedWidth = Math.max(1, width * fit * zoom) + 'px';
+    image.style.width = renderedWidth;
+    if (image === canvas) processedImage.style.width = renderedWidth;
+  }
   $('zoom-value').value = Math.round(zoom * 100) + '%';
 }
 
-async function draw(blob) {
+function showOriginal(file) {
+  if (file === originalFile) return;
+  if (originalUrl) URL.revokeObjectURL(originalUrl);
+  originalFile = file;
+  originalImage.hidden = true;
+  $('original-empty').hidden = false;
+  originalUrl = file ? URL.createObjectURL(file) : undefined;
+  if (originalUrl) originalImage.src = originalUrl;
+  else originalImage.removeAttribute('src');
+}
+
+originalImage.onload = () => {
+  if (!originalImage.complete || !originalImage.naturalWidth) return;
+  sizePreview();
+  originalImage.hidden = false;
+  $('original-empty').hidden = true;
+};
+
+function showProcessed(blob) {
+  // Use the same browser image scaler as Original and display the exact PNG
+  // used by the default download. Keep the native-size canvas for brush edits.
+  if (processedUrl) URL.revokeObjectURL(processedUrl);
+  processedUrl = blob ? URL.createObjectURL(blob) : undefined;
+  processedImage.hidden = true;
+  if (processedUrl) processedImage.src = processedUrl;
+  else processedImage.removeAttribute('src');
+}
+
+processedImage.onload = () => {
+  if (processedImage.complete && processedImage.naturalWidth) {
+    sizePreview();
+    processedImage.hidden = false;
+  }
+};
+
+async function draw(blob, output) {
   const token = ++previewToken;
   guardSize(blob);
   const image = await createImageBitmap(blob);
@@ -81,7 +133,11 @@ async function draw(blob) {
     guardDimensions(image);
     canvas.width = image.width;
     canvas.height = image.height;
+    // Resizing a canvas resets its rendering settings.
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
     context.drawImage(image, 0, 0);
+    showProcessed(output);
     canvas.hidden = false;
     $('placeholder').hidden = true;
     sizePreview();
@@ -94,20 +150,28 @@ async function select(job) {
   if (active !== job) {
     history = [];
     redo = [];
+    showOriginal();
+    showProcessed();
+    canvas.hidden = true;
+    $('placeholder').hidden = false;
   }
   active = job;
   cursor = undefined;
-  before = false;
+  before = Boolean(job && !job.output);
+  if (before) $('tool').value = 'view';
   syncControls();
   try {
-    if (job) await draw(job.output || job.file);
-    else {
+    if (job) {
+      await draw(job.output || job.file, job.output);
+      if (active === job) showOriginal(job.file);
+    } else {
       previewToken++;
       canvas.width = canvas.height = 1;
       canvas.hidden = true;
       $('placeholder').hidden = false;
     }
   } catch (error) {
+    if (active !== job) return;
     canvas.hidden = true;
     $('placeholder').hidden = false;
     status(error.message || 'This image could not be opened. Try a PNG, JPEG or WebP image.');
@@ -153,6 +217,7 @@ function add(files) {
   if (busy || !files.length) return;
   const allowed = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/bmp', 'image/x-ms-bmp']);
   let skipped = 0;
+  const firstNewJob = jobs.length;
   for (const file of files) {
     if (!allowed.has(file.type)) {
       skipped++;
@@ -184,12 +249,10 @@ function add(files) {
     $('queue').append(item);
     thumbnails.observe(button);
   }
-  if (!jobs.length) return status('Choose a PNG, JPEG, WebP, AVIF or BMP image.', 'error');
+  if (jobs.length === firstNewJob) return status('Choose a PNG, JPEG, WebP, AVIF or BMP image.', 'error');
   status(jobs.length + ' image(s) queued.' + (skipped ? ' ' + skipped + ' unsupported file(s) skipped.' : ''));
-  if (!active) {
-    select(jobs[0]);
-    if (!desktopLayout.matches) $('studio').scrollIntoView({block: 'start'});
-  } else syncControls();
+  select(jobs[firstNewJob]);
+  if (!desktopLayout.matches) $('preview-title').scrollIntoView({block: 'nearest'});
 }
 
 function guardSize(file) {
@@ -284,7 +347,8 @@ async function run(list) {
 }
 
 function save(blob, name) {
-  const url = URL.createObjectURL(blob);
+  const file = new File([blob], name, {type: blob.type, lastModified: Date.now()});
+  const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
   link.download = name;
@@ -345,10 +409,11 @@ async function finishStroke() {
     busy.signal.throwIfAborted();
     remember(previous);
     job.output = rendered;
+    showProcessed(rendered);
     jobStatus(job, 'Edited · ' + format(rendered.size), 'success');
     status(sizeNote(job));
   } catch (error) {
-    await draw(previous);
+    await draw(previous, job.output);
     status(error.message);
   } finally {
     busy = undefined;
@@ -361,8 +426,9 @@ async function stepHistory(from, to) {
   to.push(active.output || active.file);
   const value = from.pop();
   active.output = value === active.file ? undefined : value;
+  if (!active.output && $('tool').value === 'view') before = true;
   jobStatus(active, active.output ? 'Done · ' + format(active.output.size) : 'Ready');
-  await draw(value);
+  await draw(value, active.output);
   syncControls();
 }
 
@@ -420,11 +486,7 @@ function chooseFiles(multiple) {
 
 $('single-image').onclick = () => chooseFiles(false);
 $('batch-entry').onclick = () => jobs.length ? run(jobs) : chooseFiles(true);
-$('open-settings').onclick = () => {
-  settingsOpen = true;
-  syncControls();
-  $('mode').focus();
-};
+$('open-settings').onclick = () => $('mode').focus();
 $('open-about').onclick = () => $('about-fade').showModal();
 $('close-about').onclick = () => $('about-fade').close();
 $('drop').querySelector('label').onclick = () => { $('files').multiple = true; };
@@ -457,34 +519,41 @@ $('clear').onclick = () => {
   exportStatus('');
 };
 
-async function showVersion(original) {
-  if (!active || busy) return;
+function showVersion(original) {
+  if (!active || busy || desktopLayout.matches || (!original && $('after').disabled)) return;
   before = original;
   syncControls();
-  try {
-    await draw((!before && active.output) || active.file);
-  } catch (error) {
-    status(error.message, 'error');
-  }
+  sizePreview();
 }
 $('before').onclick = () => showVersion(true);
 $('after').onclick = () => showVersion(false);
-$('tool').onchange = syncControls;
+$('tool').onchange = () => {
+  if (active && $('tool').value !== 'view') before = false;
+  syncControls();
+};
 $('mode').onchange = () => { $('radius-label').hidden = $('mode').value !== 'rounded'; };
 $('zoom').oninput = sizePreview;
-desktopLayout.addEventListener('change', syncControls);
-new ResizeObserver(sizePreview).observe($('viewport'));
+desktopLayout.addEventListener('change', () => {
+  if (desktopLayout.matches && active?.output) before = false;
+  syncControls();
+});
+const previewResize = new ResizeObserver(sizePreview);
+previewResize.observe($('viewport'));
+previewResize.observe($('original-viewport'));
 $('backdrop').onchange = $('color').oninput = () => {
   const value = $('backdrop').value;
   $('color').hidden = value !== 'custom';
-  $('viewport').classList.toggle('checker', value === 'checker');
-  $('viewport').style.backgroundColor = value === 'checker' ? '' : value === 'custom' ? $('color').value : value;
+  for (const id of ['viewport', 'original-viewport']) {
+    $(id).classList.toggle('checker', value === 'checker');
+    $(id).style.backgroundColor = value === 'checker' ? '' : value === 'custom' ? $('color').value : value;
+  }
 };
 $('undo').onclick = () => stepHistory(history, redo);
 $('redo').onclick = () => stepHistory(redo, history);
 function updateExportOptions() {
   const mode = $('export-mode').value;
   $('quality-control').hidden = !['colour', 'target'].includes(mode);
+  $('quality-label').textContent = mode === 'target' ? 'Minimum colour detail' : 'Colour detail';
   $('scale-control').hidden = mode !== 'target';
   $('quality-value').value = $('quality').value + '%';
   $('scale-value').value = $('scale').value + '%';
@@ -492,14 +561,20 @@ function updateExportOptions() {
     original: 'Original dimensions and colour quality.',
     lossless: 'Smaller PNG when possible. Pixels and dimensions are preserved.',
     colour: 'Reduces colour detail at the same dimensions. Transparency is preserved.',
-    target: 'Tries lossless first. Settings below 100% permit colour reduction or resizing to try to reach 1 MB.',
+    target: 'Tries lossless first, then keeps the largest dimensions and highest colour detail it can within these limits.',
   }[mode];
   exportStatus('');
 }
-$('export-mode').onchange = $('quality').oninput = $('scale').oninput = updateExportOptions;
+$('export-mode').onchange = () => {
+  const mode = $('export-mode').value;
+  $('quality').value = mode === 'target' ? 25 : mode === 'colour' ? 85 : 100;
+  $('scale').value = mode === 'target' ? 25 : 100;
+  updateExportOptions();
+};
+$('quality').oninput = $('scale').oninput = updateExportOptions;
 
 function exportNote(job, result, mode) {
-  const details = ['Input ' + format(job.file.size), 'PNG ' + format(result.blob.size)];
+  const details = ['Input ' + format(job.file.size), 'PNG ' + result.blob.size.toLocaleString() + ' bytes'];
   if (result.width) details.push(result.width + ' × ' + result.height);
   if (result.quality < 100) details.push(result.quality + '% colour detail');
   if (result.scale < 100) details.push(result.scale + '% dimensions');
@@ -514,24 +589,39 @@ async function download(list, zip) {
   syncControls();
   const options = {mode: $('export-mode').value, quality: +$('quality').value, scale: +$('scale').value};
   const entries = [];
+  const results = [];
   const notes = [];
   let missed = 0;
   let adjusted = 0;
   try {
     for (const job of list) {
-      exportStatus('Preparing ' + job.file.name + ' (' + (entries.length + 1) + '/' + list.length + ')');
-      const result = await prepareExport(job.output, options, controller.signal);
+      exportStatus('Preparing ' + job.file.name + ' (' + (results.length + 1) + '/' + list.length + ')');
+      results.push(await prepareExport(job.output, options, controller.signal));
+    }
+    const exportedAt = new Date();
+    for (const [index, result] of results.entries()) {
+      controller.signal.throwIfAborted();
+      const job = list[index];
+      result.blob = await timestampPng(result.blob, exportedAt);
       entries.push({name: job.name, blob: result.blob});
       if (options.mode === 'target' && result.blob.size >= targetBytes) missed++;
       if (result.quality < 100 || result.scale < 100) adjusted++;
       notes.push(exportNote(job, result, options.mode));
     }
-    const blob = zip ? await makeZip(entries, controller.signal) : entries[0].blob;
+    const blob = zip ? await makeZip(entries, controller.signal, exportedAt) : entries[0].blob;
     controller.signal.throwIfAborted();
-    save(blob, zip ? 'The Hollows - Fade Images.zip' : entries[0].name);
-    exportStatus(zip ? 'ZIP ready · ' + entries.length + ' PNGs · ' + format(blob.size)
-      + (adjusted ? ' · ' + adjusted + ' exported with adjusted colour or dimensions' : '')
-      + (missed ? ' · ' + missed + ' missed the 1 MB target' : '') : notes[0], missed ? '' : 'success');
+    preparedExport = {blob, name: zip ? 'The Hollows - Fade Images.zip' : entries[0].name};
+    const summary = zip ? 'ZIP ready · ' + entries.length + ' PNGs · ' + blob.size.toLocaleString() + ' bytes' +
+      (adjusted ? ' · ' + adjusted + ' with adjusted colour or dimensions' : '') : notes[0];
+    const warning = missed
+      ? (zip ? missed + ' PNG(s) could not reach the 1 MB target within your settings.'
+        : 'The 1 MB target could not be reached within your settings.')
+      : '';
+    $('export-review-size').textContent = summary;
+    $('export-review-warning').textContent = warning;
+    $('export-review-warning').hidden = !warning;
+    exportStatus(summary + (zip && warning ? ' · ' + warning : ''), missed ? 'error' : 'success');
+    $('export-review').showModal();
   } catch (error) {
     exportStatus(controller.signal.aborted ? 'Export cancelled.' : error.message, controller.signal.aborted ? '' : 'error');
   } finally {
@@ -541,6 +631,12 @@ async function download(list, zip) {
 }
 $('download').onclick = () => download(active?.output ? [active] : [], false);
 $('zip').onclick = () => download(jobs.filter(job => job.output), true);
+$('export-save').onclick = () => {
+  if (preparedExport) save(preparedExport.blob, preparedExport.name);
+  $('export-review').close();
+};
+$('export-dismiss').onclick = () => $('export-review').close();
+$('export-review').onclose = () => { preparedExport = undefined; };
 
 const installHelp = $('install-help');
 function markInstalled() {
@@ -569,7 +665,7 @@ $('install').onclick = async () => {
   installHelp.showModal();
 };
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => status('Offline setup failed. Reload over HTTPS or localhost.', 'error'));
+  navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'}).catch(() => status('Offline setup failed. Reload over HTTPS or localhost.', 'error'));
 }
 for (const id of ['tolerance', 'refine', 'radius']) {
   $(id).oninput = () => { $(id + '-value').value = $(id).value; };

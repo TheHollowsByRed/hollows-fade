@@ -1,6 +1,34 @@
-# Fade v1.0.0 release
+# The Hollows | Fade v1.1.0
 
-The initial public release is published as [v1.0.0](https://github.com/MadeByRed/hollows-fade/releases/tag/v1.0.0) and is live at [fade.thehollows.uk](https://fade.thehollows.uk/) on GitHub Pages. The app source code is licensed
+Fade removes backgrounds locally in the browser and can work offline after
+the first visit. This release includes the approved Hollows artwork, sharper
+image previews, and desktop layouts for maximised and half-screen windows.
+
+## What changed
+
+- Original opens first after upload. Desktop shows both previews side by side.
+- PNG and ZIP export show the exact file size before saving. Target under 1 MB
+  tries to keep full dimensions and warns when an image exceeds the target.
+- PNG and ZIP entries carry export timestamps. ZIP readers can use the UTC
+  timestamp to show the correct local time.
+- Existing installations update after their open Fade tabs and app windows
+  close. The updated worker removes older Fade caches in its scope.
+
+## Deployment and rollback
+
+Run the existing GitHub Pages workflow from `main`. It checks that Pages is
+configured for `fade.thehollows.uk` and deploys the application allowlist.
+The release uses the existing host and DNS records.
+
+The pre-release baseline is commit `f43a49c32178db098f5a6e3e573ecf93836e4cf5`.
+A private Git bundle and packaged site preserve that baseline. To roll back
+after publication, restore the baseline files in a new commit on `main`,
+use a fresh service-worker cache version, and run the same Pages workflow.
+Keep the `v1.0.0` tag and the release history.
+
+## v1.0.0 release record
+
+The initial public release is published as [v1.0.0](https://github.com/MadeByRed/hollows-fade/releases/tag/v1.0.0) and was deployed to [fade.thehollows.uk](https://fade.thehollows.uk/) on GitHub Pages. The app source code is licensed
 under MIT. The official artwork is reserved under [BRANDING.md](BRANDING.md).
 
 ## Release contents

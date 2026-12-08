@@ -1,14 +1,12 @@
 # Changelog
 
-## v1.1.0 (local preview)
+## v1.1.0
 
-- Integrated the approved horizontal artwork with the original Hollows master crest and moved the settings closer together.
-
-- Replaced the tall header with a compact horizontal banner and kept primary desktop controls within the viewport. Longer settings, queues and export options scroll within their panels.
-
-- Rebuilt the approved gothic reference with functional navigation, a responsive drop zone and the existing editor.
-- Added the simplified Fade icon to the favicon and installation assets.
-- Centred the confirmed wide Hollows master crest beneath the title and added it to the offline cache.
+- Added the approved horizontal banner, the exact Hollows master crest, and the square Fade installation icon.
+- Added side-by-side Original and Processed previews on desktop and a view switch on smaller screens. The workspace stays visible before upload, and long queues scroll within their panel on desktop.
+- Matched the browser interpolation used for original and processed images while retaining the full-resolution brush canvas.
+- Made Target under 1 MB try full-size exports before resizing. The download review shows exact byte counts and warns when a PNG misses the target, including in a batch ZIP.
+- Added PNG and ZIP export timestamps and updated the offline cache for existing installations.
 
 ## v1.0.0
 

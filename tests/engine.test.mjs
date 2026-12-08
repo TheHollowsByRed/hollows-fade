@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {removeBackground} from '../app/engine.mjs';
 import {makeZip, crc32} from '../app/zip.mjs';
-import {optimizePng} from '../app/png.mjs';
+import {optimizePng, timestampPng, pngTimestampBytes} from '../app/png.mjs';
 import {inflateSync} from 'node:zlib';
 
 const n = 100;
@@ -67,12 +67,19 @@ test('manual mode preserves input and invalid dimensions are rejected', () => {
 });
 
 test('ZIP includes valid records, CRC and an intact payload', async () => {
-  const blob = await makeZip([{name: 'a.png', blob: new Blob(['hello'])}]);
+  const date = new Date(2026, 6, 15, 13, 17, 29);
+  const blob = await makeZip([{name: 'a.png', blob: new Blob(['hello'])}], undefined, date);
   const bytes = Buffer.from(await blob.arrayBuffer());
   assert.equal(bytes.readUInt32LE(0), 0x04034b50);
   assert.equal(bytes.readUInt32LE(14), crc32(Buffer.from('hello')));
-  assert.equal(bytes.subarray(35, 40).toString(), 'hello');
-  assert.equal(bytes.readUInt32LE(40), 0x02014b50);
+  assert.equal(bytes.readUInt16LE(10), (13 << 11) | (17 << 5) | 14);
+  assert.equal(bytes.readUInt16LE(12), (46 << 9) | (7 << 5) | 15);
+  assert.equal(bytes.readUInt16LE(28), 9);
+  assert.equal(bytes.readUInt16LE(35), 0x5455);
+  assert.equal(bytes.readInt32LE(40), date.getTime() / 1000);
+  assert.equal(bytes.subarray(44, 49).toString(), 'hello');
+  assert.equal(bytes.readUInt32LE(49), 0x02014b50);
+  assert.deepEqual(bytes.subarray(35, 44), bytes.subarray(100, 109));
   assert.equal(bytes.readUInt32LE(bytes.length - 22), 0x06054b50);
   await assert.rejects(makeZip([{name: 'a', blob}], AbortSignal.abort()), /cancelled/);
 });
@@ -95,6 +102,17 @@ test('lossless PNG encoder retains RGBA values and dimensions', async () => {
     }
   }
   assert.deepEqual(decoded, Buffer.from(source));
+  const date = new Date('2026-07-15T12:17:29Z');
+  const stamped = await timestampPng(png, date);
+  const output = Buffer.from(await stamped.arrayBuffer());
+  const offset = bytes.length - 12;
+  assert.equal(output.length - bytes.length, pngTimestampBytes);
+  assert.deepEqual(output.subarray(0, offset), bytes.subarray(0, offset));
+  assert.equal(output.toString('ascii', offset + 4, offset + 8), 'tIME');
+  assert.deepEqual([...output.subarray(offset + 8, offset + 15)], [7, 234, 7, 15, 12, 17, 29]);
+  assert.equal(output.readUInt32BE(offset + 15), crc32(output.subarray(offset + 4, offset + 15)));
+  assert.deepEqual(output.subarray(offset + pngTimestampBytes), bytes.subarray(offset));
+  assert.equal((await timestampPng(stamped, new Date('2026-12-08T18:23:02Z'))).size, stamped.size);
 });
 
 test('export filenames are safe and unique across case and Unicode normalization', async () => {

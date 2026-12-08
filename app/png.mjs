@@ -10,6 +10,28 @@ function chunk(type, bytes) {
   return output;
 }
 
+export const pngTimestampBytes = 19;
+
+export async function timestampPng(png, date) {
+  const data = Uint8Array.of(0, 0, date.getUTCMonth() + 1, date.getUTCDate(),
+    date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds());
+  new DataView(data.buffer).setUint16(0, date.getUTCFullYear());
+  const timestamp = chunk('tIME', data);
+  const bytes = new DataView(await png.arrayBuffer());
+  for (let offset = 8; offset + 12 <= bytes.byteLength;) {
+    const end = offset + 12 + bytes.getUint32(offset);
+    if (end > bytes.byteLength) break;
+    const type = bytes.getUint32(offset + 4);
+    // Replace an existing timestamp or insert before the terminal IEND.
+    if (type === 0x74494d45 || type === 0x49454e44) {
+      const rest = type === 0x74494d45 ? end : offset;
+      return new Blob([png.slice(0, offset), timestamp, png.slice(rest)], {type: 'image/png'});
+    }
+    offset = end;
+  }
+  throw new Error('PNG timestamp could not be written.');
+}
+
 export async function optimizePng(context, signal) {
   const {width, height} = context.canvas;
   const {data} = context.getImageData(0, 0, width, height);

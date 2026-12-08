@@ -84,7 +84,7 @@ with TemporaryDirectory(prefix='fade-browser-') as directory:
         with open(Path(directory) / 'browser.log', 'w+') as log:
             process = subprocess.Popen([browser, *args, url], stdout=log, stderr=log)
             try:
-                for _ in range(40):
+                for _ in range(120):
                     if done.wait(1) or process.poll() is not None:
                         break
                 if not result:

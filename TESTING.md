@@ -148,3 +148,164 @@ Chrome and Firefox passed the short desktop viewport, mobile, export and
 offline checks with cache version 11. The opaque circular and rounded-square
 Phantom exports passed the full boundary comparison. Chrome reported no
 local PWA installability errors.
+
+### v1.1.0 review snapshot
+
+The previously approved square artwork with the raven and two picture frames
+is visible in About and remains the source of the browser and PWA icons.
+The 180, 192 and 512 pixel icons match a fresh derivation from that source.
+The opaque silhouette contains 77,681 exact RGBA (0, 0, 0, 255) pixels.
+The exterior beyond the antialias band has alpha zero. All standard PNG and
+ICO sizes have transparent corners. The maskable icon retains its black backing.
+
+The banner's visible RGB and alpha match the approved preparation. The crest
+matches the original byte for byte. All nine Node tests, the original
+transparent circular Phantom, and the opaque rounded-square boundary audit
+passed. A simulated service-worker run verified cache v12 precaching, stale
+cache cleanup and offline shell responses at both the root and project path.
+
+The loopback test server was blocked in the review environment. This snapshot
+still needs the Chrome and Firefox UI runs for 100% zoom, single and batch
+processing, compression, export, and offline operation, plus an actual PWA
+installation and offline launch.
+
+### Full-window v1.1.0 review snapshot
+
+The new framed banner retains its original 2172 × 724 dimensions and visible
+RGB. The interior is opaque, including 176,119 exact black pixels. The
+exterior is transparent beyond the preserved antialiased edge. The square
+logo and all installation icons match the pre-change backup byte for byte.
+
+All nine Node tests and the transparent circular and opaque rounded-square
+Phantom checks passed. Simulated cache v13 upgrades served the new banner
+and offline shell at both the root and project path. The Chrome and Firefox suites now cover the full-window
+frame, footer placement, desktop side-by-side previews, mobile preview
+switching and the offline original preview. Both suites were blocked at
+loopback socket creation in this environment. Browser layout, offline
+processing and installation still require a run outside that restriction.
+
+### Responsive workspace and corrected banner
+
+The banner retains its 2172 × 724 dimensions. The source-derived interior
+has alpha 255 and the exterior beyond the antialiased rim has alpha zero.
+The pixel check verifies RGB 0, 0, 0 throughout the selected flat background
+and exact source RGB wherever the artwork mask calls for full preservation.
+The exact master crest is served as its original PNG and precached with
+the banner. The square logo, favicon and PWA icons match the backup byte
+for byte.
+
+All nine Node tests and both Phantom checks passed. The browser suite adds
+empty workspace, controls and footer checks at 960 × 650, 768 × 900,
+390 × 740 and 320 × 570. Chrome and Firefox could not start their test servers
+because loopback sockets are restricted in this environment.
+
+### Half-screen desktop preview
+
+The compact desktop grid gives the preview the remaining window height.
+Processing and export actions and the footer have dedicated space. Queue
+rows and expanded settings scroll inside their panels. The regression suite
+checks no page scrolling with a long queue at 960 × 650, 768 × 900,
+720 × 540 and 1100 × 500, and retains the larger desktop and phone cases.
+
+All nine Node checks passed. Chrome and Firefox again stopped at loopback
+socket creation, so the browser assertions remain pending. The packaged
+preview was compared byte for byte with the approved build. Only the
+responsive stylesheet and service-worker cache version changed.
+
+### Compact background-removal panel
+
+The compact form determines the height of the Background removal panel.
+Export sits below the preview and the queue takes the remaining left column
+space. The browser regression checks every removal mode after loading and
+processing two images, verifying that each visible slider and its label fit
+above the action buttons without page scrolling.
+
+All nine Node tests passed. The Chrome and Firefox runs were blocked at
+loopback socket creation. Package comparison confirmed that only the
+stylesheet and service-worker cache version changed from the preceding preview.
+
+The wider desktop layout also reserves the form's intrinsic height. Shorter
+wide windows use the two-column slider arrangement, and export options are
+bounded so the queue can use the remaining sidebar space. Loaded-image mode
+checks now include 1024 × 600, 1280 × 640 and 1920 × 1080. All nine Node
+checks passed. Both browser runs remain blocked at loopback socket creation.
+
+### Processed preview rendering
+
+Inspect mode displays the same PNG blob that Original quality downloads.
+Both previews use the browser's image interpolation. Brush tools continue
+to use the full-size editing canvas. The browser coverage compares the
+preview and download byte for byte, exercises preview scaling at 25%, 100%
+and 250% across three desktop sizes, and checks the processed preview offline.
+
+All nine Node tests passed. An independent comparison of the local
+rounded-square Crimson source, an engine run, and the recent download found
+2,267,428 protected interior pixels unchanged. The Phantom-specific
+perimeter classifier flags an edge pixel on Crimson. The removal engine
+was left unchanged. Browser runs remain blocked at loopback socket creation.
+
+### Upload preview and Crimson perimeter
+
+An unprocessed upload opens on the browser-rendered Original image. The
+Processed pane displays its placeholder until a PNG result is ready.
+The browser regression checks this state before both single and batch
+processing, including upload zoom, and retains the export and offline checks.
+
+The Crimson download matched the source at all 3,776,711 fully opaque
+pixels, including 2,267,428 protected interior pixels. All 221,618
+alpha-zero pixels were connected to the exterior. All 1,671 fractional
+pixels were immediately adjacent to the alpha-zero exterior and none
+brightened the original artwork over black. The earlier flagged pixel
+was part of this one-pixel antialiased transition. The engine was unchanged.
+
+All nine Node tests and both Phantom checks passed. The Chrome and Firefox
+test servers still could not open loopback sockets in this environment.
+
+### Target export and pre-download review
+
+Target defaults permit colour and dimension adjustments, with lossless
+and full-size candidates tested first. Setting both minimums to 100%
+reproduces the lossless-only limit and displays a target warning if needed.
+The download review displays exact bytes before offering the prepared PNG
+or ZIP for saving.
+
+The Nexus Alerts file audit ran the JavaScript exporter and ZIP writer
+with a Pillow-backed canvas adapter. It decoded all four PNG outputs for
+each source and checked ZIP CRCs and extracted PNG bytes. Rounded-square
+Target measured 942,433 bytes at 1420 × 1420. Circular Target measured
+997,669 bytes at the original 1254 × 1254. Both retained transparent
+corners and fully opaque pure black pixels. Lossless matched every
+original export pixel, and the full-size Colour results preserved alpha.
+Browser-dependent encoding and the download dialog remain unverified
+because the Chrome and Firefox servers could not open loopback sockets.
+
+### Export timestamps on Linux
+
+The existing standalone Nexus Alerts PNG had a current filesystem
+modification time on Linux. The existing ZIP itself also had a current
+time, but its entries stored 1 January 1980. Linux extraction restored that
+date from the archive.
+
+Fade now records preparation time in PNG UTC metadata and ZIP entry
+timestamps. ZIP entries include a local DOS time and a UTC extended
+timestamp. The browser download File is given the current save time.
+Compression reserves the PNG timestamp bytes, and the confirmation still
+reports the exact prepared size.
+
+Linux extraction under Europe/London reproduced 18:28:59 GMT on 8 December
+and 13:17:29 BST on 15 July from test archives. ZIP checksums and extracted
+PNG bytes matched; decoded pixels and the input file's bytes and timestamps
+were unchanged. The new browser download flow could not be rerun because
+loopback socket creation is restricted.
+
+## v1.1.0 publication candidate
+
+The owner completed local browser testing and approved publication. The
+official package was compared to the approved timestamp preview byte for
+byte. Only the footer version label and service-worker cache revision differ.
+
+All nine automated tests and both Phantom checks passed. A simulated worker
+lifecycle at both the custom-domain root and the project subpath confirmed
+that v22 replaces the legacy, v1.0.0 v7 and preview v21 caches and serves the
+approved artwork and worker offline. Unrelated caches were preserved.
+The sandbox blocked this session's Chrome and Firefox loopback test servers.

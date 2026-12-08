@@ -26,7 +26,11 @@ The launcher serves an allowlist of app assets on loopback. If port 8000 is busy
 - **Original quality** exports the processed PNG at its original dimensions and full colour detail.
 - **Lossless optimisation** keeps the decoded pixels and dimensions and uses the smaller PNG when possible.
 - **Colour optimisation** reduces RGB detail at the selected setting and retains dimensions and alpha.
-- **Target under 1 MB** starts with the full-quality PNG and lossless optimisation. Both sliders default to 100%. Lowering a slider authorizes the corresponding reduction if needed. Fade reports which settings it used and whether the file met the 1,000,000-byte target. The working image and source file retain their original dimensions and quality.
+- **Target under 1 MB** tries lossless optimisation and full-size colour reduction before resizing. The sliders set the minimum acceptable colour detail and dimensions. Setting both to 100% restricts the search to lossless compression.
+
+Fade shows the exact prepared file size before you save. The target applies
+to each PNG, including PNGs in a ZIP, and the review warns if any file misses
+it. Export settings do not change the source image or the working preview.
 
 The shape modes protect a centred interior and rely on colour separation at the exterior border. A border touching the frame, an open boundary, or a foreground that shares the background colour at the edge may require manual correction. Use individual previews for important artwork before processing a set.
 
@@ -56,10 +60,10 @@ The owner approved the design, source-code licence and publication. See [RELEASE
 
 GitHub Actions uses the repository's Pages setting for the hostname. [GitHub Pages custom domain setup](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
 
-## Local v1.1.0 design preview
+## Local v1.1.0 review
 
-On `develop/v1.1.0-visual`, run `./launch-fade --port 8001` to review the
-approved horizontal banner and compact editor from a separate local origin. Look for **v1.1.0
-preview** in the footer. On small screens, use **Settings** to show the editor
-before choosing files. The header uses the confirmed wide master
-Hollows crest, centred beneath the title. The live v1.0.0 site and tag remain the release baseline.
+On `develop/v1.1.0-visual`, run `./launch-fade --port 8010` to open the
+responsive build on a fresh local origin. Look for **v1.1.0** in
+the footer. The workspace is visible before upload. Desktop shows Original
+and Processed side by side. On smaller screens, the preview buttons switch
+views after processing.

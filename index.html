@@ -20,9 +20,9 @@
   <h1 class="visually-hidden">The Hollows | Fade</h1>
   <div class="brand-banner">
     <img class="banner-artwork" src="./app/fade-banner.webp" alt="" width="2172" height="724">
-    <div class="crest-slot"><img src="./app/hollows-master-crest.png" alt="The Hollows master crest" width="2172" height="724"></div>
+    <img class="banner-crest" src="./app/hollows-master-crest.png" alt="The Hollows master crest" width="2172" height="724">
   </div>
-  <p class="slogan">Let the background fade, not the detail.</p>
+  <p class="visually-hidden">Let the background fade, not the detail.</p>
 </header>
 <main>
   <div class="entry-bar">
@@ -44,23 +44,26 @@
       <input id="files" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp" multiple>
     </div>
   </div>
-  <div class="studio" id="studio" hidden>
-    <aside class="panel controls" aria-labelledby="settings-title">
-      <div class="panel-heading"><h2 id="settings-title">Background removal</h2></div>
-      <form id="settings">
-        <label>Removal mode <select id="mode"><option value="auto">Automatic</option><option value="circle">Circular logo</option><option value="rounded">Rounded-square logo</option><option value="general">General background</option><option value="manual">Manual correction</option></select></label>
-        <label class="range-label"><span>Tolerance <output id="tolerance-value">22</output></span><input id="tolerance" type="range" min="0" max="100" value="22"></label>
-        <label class="range-label"><span>Edge refinement <output id="refine-value">1</output></span><input id="refine" type="range" min="0" max="4" value="1"></label>
-        <label id="radius-label" class="range-label" hidden><span>Corner radius <output id="radius-value">22</output></span><input id="radius" type="range" min="4" max="38" value="22"></label>
-      </form>
-      <div class="process-actions"><button class="primary" id="process" type="submit" form="settings" disabled>Process image</button><button type="button" id="batch" disabled>Process all</button><button type="button" id="cancel" hidden disabled>Cancel</button></div>
-      <div class="activity"><progress id="progress" max="1" value="0" aria-label="Processing progress"></progress><p id="status" role="status">Choose an image to begin.</p></div>
-    </aside>
+  <div class="studio" id="studio">
     <section class="panel workspace" aria-labelledby="preview-title">
       <div class="panel-heading preview-heading"><div><h2 id="preview-title">Preview</h2><p id="preview-name">No image selected</p></div><div class="view-switch" aria-label="Preview view"><button id="before" type="button" aria-pressed="false" disabled>Original</button><button id="after" type="button" aria-pressed="true" disabled>Result</button></div></div>
-      <div id="viewport" class="checker">
-        <div id="placeholder"><span class="preview-symbol" aria-hidden="true"></span><p>No image to preview</p><small>Choose an image to see it here.</small></div>
-        <canvas id="canvas" width="1" height="1" tabindex="0" aria-label="Image preview. In a brush mode use arrow keys to move the cursor and Space to paint." hidden></canvas>
+      <div class="comparison" id="comparison" data-view="result">
+        <section class="preview-pane original-pane" aria-labelledby="original-title">
+          <h3 id="original-title">Original</h3>
+          <div id="original-viewport" class="image-viewport checker">
+            <p class="preview-empty" id="original-empty">Choose an image to preview.</p>
+            <img id="original-image" alt="Original image preview" decoding="async" hidden>
+          </div>
+        </section>
+        <section class="preview-pane result-pane" aria-labelledby="result-title">
+          <h3 id="result-title">Processed</h3>
+          <div id="viewport" class="image-viewport checker">
+            <p class="preview-empty" id="placeholder">Choose an image to preview.</p>
+            <p class="preview-empty" id="pending-result">Process the image or select a brush to start editing.</p>
+            <img id="processed-image" alt="Processed image preview" decoding="async" hidden>
+            <canvas id="canvas" width="1" height="1" tabindex="0" aria-label="Image preview. In a brush mode use arrow keys to move the cursor and Space to paint." hidden></canvas>
+          </div>
+        </section>
       </div>
       <div class="toolbar preview-toolbar">
         <label>Background <select id="backdrop"><option value="checker">Transparency</option><option value="#000000">Black</option><option value="#ffffff">White</option><option value="custom">Custom</option></select></label>
@@ -73,6 +76,17 @@
         <div class="history"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button></div>
       </div>
     </section>
+    <aside class="panel controls" aria-labelledby="settings-title">
+      <div class="panel-heading"><h2 id="settings-title">Background removal</h2></div>
+      <form id="settings">
+        <label>Removal mode <select id="mode"><option value="auto">Automatic</option><option value="circle">Circular logo</option><option value="rounded">Rounded-square logo</option><option value="general">General background</option><option value="manual">Manual correction</option></select></label>
+        <label class="range-label"><span>Tolerance <output id="tolerance-value">22</output></span><input id="tolerance" type="range" min="0" max="100" value="22"></label>
+        <label class="range-label"><span>Edge refinement <output id="refine-value">1</output></span><input id="refine" type="range" min="0" max="4" value="1"></label>
+        <label id="radius-label" class="range-label" hidden><span>Corner radius <output id="radius-value">22</output></span><input id="radius" type="range" min="4" max="38" value="22"></label>
+      </form>
+      <div class="process-actions"><button class="primary" id="process" type="submit" form="settings" disabled>Process image</button><button type="button" id="batch" disabled>Process all</button><button type="button" id="cancel" hidden disabled>Cancel</button></div>
+      <div class="activity"><progress id="progress" max="1" value="0" aria-label="Processing progress"></progress><p id="status" role="status">Choose an image to begin.</p></div>
+    </aside>
     <aside class="side" aria-label="Queue and exports">
       <section class="panel queue-panel" aria-labelledby="queue-title">
         <div class="panel-heading"><h2 id="queue-title">Image queue <span id="queue-count">0</span></h2><button id="clear" class="quiet" disabled>Clear</button></div>
@@ -86,8 +100,8 @@
             <option value="original">Original quality</option><option value="lossless">Lossless optimisation</option><option value="colour">Colour optimisation</option><option value="target">Target under 1 MB</option>
           </select></label>
           <p id="export-help">Original dimensions and colour quality.</p>
-          <label class="range-label" id="quality-control" hidden><span>Colour detail <output id="quality-value">100%</output></span><input id="quality" type="range" min="25" max="100" value="100"></label>
-          <label class="range-label" id="scale-control" hidden><span>Dimension limit <output id="scale-value">100%</output></span><input id="scale" type="range" min="25" max="100" value="100"></label>
+          <label class="range-label" id="quality-control" hidden><span><span id="quality-label">Colour detail</span> <output id="quality-value">100%</output></span><input id="quality" type="range" min="25" max="100" value="100"></label>
+          <label class="range-label" id="scale-control" hidden><span>Minimum dimensions <output id="scale-value">100%</output></span><input id="scale" type="range" min="25" max="100" value="100"></label>
         </div>
         <div class="export-actions"><button id="download" class="primary" disabled>Download PNG</button><button id="zip" disabled>Export ZIP</button></div>
         <p id="export-status" role="status" hidden></p>
@@ -96,15 +110,23 @@
   </div>
 </main>
 <footer>
-  <div class="footer-brand"><span>The Hollows | Fade</span><span class="build-label">v1.1.0 preview</span><span class="footer-divider" aria-hidden="true"></span><strong>MadeByRed</strong></div>
+  <div class="footer-brand"><span>The Hollows | Fade</span><span class="build-label">v1.1.0</span><span class="footer-divider" aria-hidden="true"></span><strong>MadeByRed</strong></div>
   <p class="privacy">Images stay on this device</p>
   <button id="install" class="install" type="button">Install Fade</button>
 </footer>
 </div>
 <dialog id="about-fade" aria-labelledby="about-title">
+  <img class="about-logo" src="./app/icon-512.png" alt="" width="112" height="112">
   <h2 id="about-title">The Hollows | Fade v1.1.0</h2>
   <p>Remove backgrounds and export transparent PNGs. Fade processes images locally and works offline after the first visit.</p>
   <button id="close-about" type="button" autofocus>Close</button>
+</dialog>
+<dialog id="export-review" aria-labelledby="export-review-title">
+  <h2 id="export-review-title">Confirm download</h2>
+  <p id="export-review-size"></p>
+  <p id="export-review-warning" data-tone="error" hidden></p>
+  <button id="export-save" class="primary" type="button">Save file</button>
+  <button id="export-dismiss" type="button">Cancel</button>
 </dialog>
 <dialog id="install-help" aria-labelledby="install-title"><h2 id="install-title">Install Fade</h2><p id="install-message"></p><button id="install-close" type="button">Close</button></dialog>
 </body>

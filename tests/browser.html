@@ -11,8 +11,8 @@ const record = async message => {
   await fetch('/report', {method: 'POST', body: message});
 };
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
-const wait = async (condition, description) => {
-  for (let i = 0; i < 160; i++) {
+const wait = async (condition, description, timeout = 8000) => {
+  for (let i = 0; i < timeout / 50; i++) {
     if (condition()) return;
     await new Promise(resolve => setTimeout(resolve, 50));
   }
@@ -23,9 +23,19 @@ const load = () => new Promise(resolve => {
   frame.src = appPath;
 });
 try {
+  const scope = new URL(appPath, location.origin).href;
+  const previousCache = 'hollows-fade:' + scope + ':v21';
+  await (await caches.open(previousCache)).put(appPath, new Response('stale preview'));
+  const liveCache = 'hollows-fade:' + scope + ':v7';
+  await (await caches.open(liveCache)).put(appPath, new Response('stale v1.0.0'));
+  const unrelatedCache = 'unrelated-browser-test-cache';
+  await caches.open(unrelatedCache);
   await load();
   await frame.contentWindow.navigator.serviceWorker.ready;
   await wait(() => frame.contentWindow.navigator.serviceWorker.controller, 'service worker control');
+  assert(!(await caches.has(previousCache)), 'previous preview cache cleared');
+  assert(!(await caches.has(liveCache)), 'v1.0.0 cache cleared');
+  assert(await caches.has(unrelatedCache), 'unrelated cache preserved');
   const manifest = await (await fetch(appPath + 'manifest.webmanifest')).json();
   assert(manifest.display === 'standalone' && manifest.scope === './', 'manifest scope');
   assert(manifest.icons.some(icon => icon.purpose === 'maskable' && icon.sizes === '512x512'), 'maskable icon');
@@ -39,9 +49,19 @@ try {
   const doc = frame.contentDocument;
   const $ = id => doc.getElementById(id);
   await wait(() => doc.querySelector('.banner-artwork').naturalWidth === 2172, 'approved banner');
-  assert($('studio').hidden, 'workspace should be collapsed before use');
+  assert(!$('studio').hidden && $('viewport').clientHeight > 0, 'workspace visible before upload');
   $('open-about').click();
   assert($('about-fade').open, 'About opens');
+  const aboutLogo = $('about-fade').querySelector('img');
+  await wait(() => aboutLogo.naturalWidth === 512, 'approved square logo');
+  const logo = doc.createElement('canvas');
+  logo.width = logo.height = 512;
+  const logoPixels = logo.getContext('2d');
+  logoPixels.drawImage(aboutLogo, 0, 0);
+  assert(logoPixels.getImageData(0, 0, 1, 1).data[3] === 0, 'logo exterior transparency');
+  const squarePixels = logoPixels.getImageData(0, 0, 512, 512).data;
+  assert(squarePixels.some((alpha, i) => i % 4 === 3 && alpha === 255 &&
+    squarePixels[i - 3] === 0 && squarePixels[i - 2] === 0 && squarePixels[i - 1] === 0), 'logo opaque pure black');
   $('close-about').click();
   assert(!$('about-fade').open, 'About closes');
   const originalClick = $('files').click;
@@ -56,47 +76,96 @@ try {
     $('files').click = originalClick;
   }
   $('open-settings').click();
-  assert(!$('studio').hidden && doc.activeElement === $('mode'), 'Settings reveals and focuses the editor');
-  const crest = doc.querySelector('.crest-slot img');
-  await wait(() => crest.naturalWidth === 2172 && crest.naturalHeight === 724, 'master crest');
-  function verifyCrest() {
-    const mark = crest.getBoundingClientRect();
-    const artwork = doc.querySelector('.banner-artwork').getBoundingClientRect();
+  assert(!$('studio').hidden && doc.activeElement === $('mode'), 'Settings focuses the editor');
+  const banner = doc.querySelector('.banner-artwork');
+  const crest = doc.querySelector('.banner-crest');
+  await wait(() => crest.naturalWidth === 2172, 'exact master crest loaded');
+  function verifyBanner() {
+    const artwork = banner.getBoundingClientRect();
     const header = doc.querySelector('.site-header').getBoundingClientRect();
-    const centre = box => (box.left + box.right) / 2;
-    assert(Math.abs(centre(mark) - centre(header)) < 1, 'crest centring');
-    assert(Math.abs(centre(mark) - centre(artwork)) < 1, 'crest and banner alignment');
-    assert(Math.abs(mark.width / mark.height - 3) < 0.01, 'crest aspect ratio');
-    assert(mark.top > artwork.top + artwork.height / 2 && mark.bottom <= artwork.bottom, 'crest within the banner');
-    assert(doc.querySelector('.slogan').getBoundingClientRect().top >= artwork.bottom, 'slogan under banner');
+    assert(Math.abs(artwork.width / artwork.height - 3) < 0.01, 'banner aspect ratio');
+    assert(Math.abs(artwork.left + artwork.right - header.left - header.right) < 2, 'banner centring');
+    const mark = crest.getBoundingClientRect();
+    assert(Math.abs(mark.left + mark.right - artwork.left - artwork.right) < 2, 'master crest centred');
+    assert(mark.top > artwork.top && mark.bottom < artwork.bottom, 'master crest within banner');
   }
-  verifyCrest();
+  verifyBanner();
   assert(doc.documentElement.scrollWidth <= frame.clientWidth, 'mobile width overflow');
   frame.style.width = '1200px';
   await new Promise(resolve => requestAnimationFrame(resolve));
-  verifyCrest();
+  verifyBanner();
   assert(doc.documentElement.scrollWidth <= frame.clientWidth, 'desktop width overflow');
-  assert(doc.querySelector('meta[name="application-version"]').content === '1.1.0', 'preview version identity');
+  assert(doc.querySelector('meta[name="application-version"]').content === '1.1.0', 'release version identity');
+  assert(doc.querySelector('.build-label').textContent === 'v1.1.0', 'official footer version');
   function verifyDesktopFit() {
     const view = frame.contentWindow;
     for (const id of ['process', 'batch', 'download', 'zip', 'undo', 'redo', 'open-settings']) {
       const control = $(id).getBoundingClientRect();
       assert(control.top >= 0 && control.bottom <= view.innerHeight + 1, id + ' fits the desktop viewport');
     }
+    const frameBox = doc.querySelector('.fade-frame').getBoundingClientRect();
+    const footer = doc.querySelector('footer').getBoundingClientRect();
+    const originalPane = $('original-viewport').getBoundingClientRect();
+    const resultPane = $('viewport').getBoundingClientRect();
+    assert(frameBox.width === view.innerWidth && Math.abs(frameBox.height - view.innerHeight) <= 1, 'frame fills window');
+    assert(frameBox.bottom - footer.bottom <= 10, 'footer at bottom');
+    assert(originalPane.right <= resultPane.left && Math.abs(originalPane.width - resultPane.width) <= 1 &&
+      originalPane.top === resultPane.top && originalPane.height === resultPane.height, 'permanent side-by-side previews');
     assert($('viewport').clientHeight >= 135, 'usable desktop preview height (' + $('viewport').clientHeight + 'px at ' + view.innerWidth + ' × ' + view.innerHeight + ')');
     assert(doc.documentElement.scrollHeight <= view.innerHeight + 1, 'desktop needs page scrolling');
-    assert(getComputedStyle($('settings')).overflowY === 'auto', 'settings scroll internally');
+    assert($('settings').scrollHeight <= $('settings').clientHeight + 1, 'settings do not clip or scroll');
     assert(getComputedStyle(doc.querySelector('.export-body')).overflowY === 'auto', 'export options scroll internally');
   }
-  for (const [width, height] of [[1280, 640], [1024, 600]]) {
+  for (const [width, height] of [[1920, 1080], [1280, 640], [1024, 600]]) {
     frame.style.width = width + 'px';
     frame.style.height = height + 'px';
     await new Promise(resolve => requestAnimationFrame(resolve));
-    verifyCrest();
+    verifyBanner();
     verifyDesktopFit();
+  }
+  for (const [width, height] of [[960, 650], [768, 900], [720, 540], [1100, 500], [390, 740], [320, 570]]) {
+    frame.style.width = width + 'px';
+    frame.style.height = height + 'px';
+    await wait(() => frame.contentWindow.innerWidth === width && frame.contentWindow.innerHeight === height,
+      'narrow viewport');
+    verifyBanner();
+    assert(doc.documentElement.scrollWidth <= width, 'narrow width overflow at ' + width);
+    const minimumPreview = width > 670 && height <= 540 ? 70 : 160;
+    assert($('viewport').clientHeight >= minimumPreview && $('viewport').getBoundingClientRect().top < height,
+      'empty preview visible at ' + width);
+    const frameBox = doc.querySelector('.fade-frame').getBoundingClientRect();
+    const footer = doc.querySelector('footer').getBoundingClientRect();
+    assert(frameBox.bottom - footer.bottom <= 10, 'footer at bottom at ' + width);
+    const compactDesktop = width > 670;
+    const controls = ['process', 'batch', 'download', 'zip', 'undo', 'redo', 'open-settings'];
+    if (width < 1000) controls.push('before', 'after');
+    for (const id of controls) {
+      const control = $(id).getBoundingClientRect();
+      assert(control.width > 0 && control.left >= 0 && control.right <= width, id + ' reachable at ' + width);
+      if (compactDesktop) {
+        assert(control.top >= 0 && control.bottom <= height, id + ' fits at ' + width + ' × ' + height);
+      }
+    }
+    if (compactDesktop) {
+      assert(footer.bottom <= height, 'footer visible at ' + width);
+      const queue = $('queue');
+      const rows = Array.from({length: 24}, (_, i) => {
+        const row = doc.createElement('li');
+        row.textContent = 'Queued image ' + i;
+        return row;
+      });
+      $('queue-empty').hidden = true;
+      queue.append(...rows);
+      assert(queue.clientHeight > 0 && queue.scrollHeight > queue.clientHeight &&
+        getComputedStyle(queue).overflowY === 'auto', 'long queue scrolls internally');
+      assert(doc.documentElement.scrollHeight <= height + 1, 'no page scrolling with long queue at ' + width);
+      rows.forEach(row => row.remove());
+      $('queue-empty').hidden = false;
+    }
   }
   frame.style.width = '1200px';
   frame.style.height = '740px';
+  await wait(() => frame.contentWindow.innerWidth === 1200, 'desktop workspace');
   const image = doc.createElement('canvas');
   image.width = image.height = 100;
   const ctx = image.getContext('2d');
@@ -109,11 +178,43 @@ try {
   ctx.fillStyle = 'black';
   ctx.fillRect(30, 30, 40, 40);
   const blob = await new Promise(resolve => image.toBlob(resolve));
+  async function verifyNewUpload(name) {
+    await wait(() => !$('original-image').hidden && $('preview-name').textContent === name, 'original upload ' + name);
+    assert($('before').getAttribute('aria-pressed') === 'true' && $('comparison').dataset.view === 'original',
+      'Original is selected on upload');
+    assert($('processed-image').hidden && $('after').disabled && !$('canvas').getBoundingClientRect().width,
+      'Processed stays empty on upload');
+    for (const zoom of [50, 175, 100]) {
+      $('zoom').value = zoom;
+      $('zoom').dispatchEvent(new Event('input'));
+      assert($('original-image').getBoundingClientRect().width === zoom &&
+        getComputedStyle($('original-image')).imageRendering === 'auto', 'original upload scaling');
+    }
+  }
+  frame.style.width = '390px';
+  await wait(() => frame.contentWindow.innerWidth === 390, 'mobile pre-processing preview');
+  const single = new DataTransfer();
+  single.items.add(new File([blob], 'single.png', {type: 'image/png'}));
+  $('files').files = single.files;
+  $('files').dispatchEvent(new Event('change'));
+  await verifyNewUpload('single.png');
+  $('mode').value = 'circle';
+  $('process').click();
+  await wait(() => !$('download').disabled, 'single processing');
+  const singleResult = $('canvas').getContext('2d');
+  assert([...singleResult.getImageData(0, 0, 1, 1).data].join() === '0,0,0,0', 'single exterior alpha');
+  assert([...singleResult.getImageData(50, 50, 1, 1).data].join() === '0,0,0,255', 'single protected black');
+  $('clear').click();
+
+  frame.style.width = '1200px';
+  await wait(() => frame.contentWindow.innerWidth === 1200, 'desktop pre-processing preview');
   const transfer = new DataTransfer();
   transfer.items.add(new File([blob], 'logo.png', {type: 'image/png'}));
   transfer.items.add(new File([blob], 'logo.png', {type: 'image/png'}));
   $('files').files = transfer.files;
   $('files').dispatchEvent(new Event('change'));
+  await verifyNewUpload('logo.png');
+  assert($('pending-result').getBoundingClientRect().height > 0, 'desktop Processed placeholder');
   $('mode').value = 'circle';
   $('batch-entry').click();
   await wait(() => !$('download').disabled, 'batch processing');
@@ -122,17 +223,62 @@ try {
   assert(rgba(0, 0) === '0,0,0,0', 'exterior alpha');
   assert(rgba(50, 50) === '0,0,0,255', 'protected black');
   assert(!$('zip').disabled && $('progress').value === 2, 'batch completion');
+  for (const [width, height] of [[1920, 1080], [1280, 640], [1024, 600], [960, 650], [800, 600], [720, 540], [1100, 500]]) {
+    frame.style.width = width + 'px';
+    frame.style.height = height + 'px';
+    await wait(() => frame.contentWindow.innerWidth === width && frame.contentWindow.innerHeight === height,
+      'populated compact viewport');
+    for (const mode of $('mode').options) {
+      $('mode').value = mode.value;
+      $('mode').dispatchEvent(new Event('change'));
+      const ids = ['mode', 'tolerance', 'refine'];
+      if (mode.value === 'rounded') ids.push('radius');
+      const form = $('settings').getBoundingClientRect();
+      const actions = $('process').closest('.process-actions').getBoundingClientRect();
+      assert($('settings').scrollHeight <= $('settings').clientHeight + 1,
+        'settings fit without scrolling in ' + mode.value + ' at ' + width);
+      for (const id of ids) {
+        const input = $(id).getBoundingClientRect();
+        const label = $(id).closest('label').getBoundingClientRect();
+        assert(label.top >= form.top && label.bottom <= form.bottom + 1 &&
+          input.height > 0 && input.bottom <= actions.top && input.left >= form.left &&
+          input.right <= form.right, id + ' fully visible in ' + mode.value + ' at ' + width);
+      }
+      assert($('radius-label').hidden === (mode.value !== 'rounded'), 'corner control matches mode');
+      assert($('download').getBoundingClientRect().bottom <= height &&
+        doc.querySelector('footer').getBoundingClientRect().bottom <= height &&
+        doc.documentElement.scrollHeight <= height + 1, 'populated desktop fits in ' + mode.value + ' at ' + width);
+    }
+  }
+  $('mode').value = 'circle';
+  $('mode').dispatchEvent(new Event('change'));
+  frame.style.height = '740px';
+
   for (const width of [390, 320]) {
     frame.style.width = width + 'px';
     await new Promise(resolve => requestAnimationFrame(resolve));
     assert(doc.documentElement.scrollWidth <= frame.clientWidth, 'populated mobile workspace overflow at ' + width + 'px');
   }
   frame.style.width = '1200px';
+  await wait(() => !$('original-image').hidden, 'desktop original');
+  ctx.drawImage($('original-image'), 0, 0);
+  assert([...ctx.getImageData(0, 0, 1, 1).data].join() === '0,0,0,255', 'original keeps opaque exterior');
+  assert(rgba(0, 0) === '0,0,0,0', 'processed exterior stays transparent alongside original');
+  frame.style.width = '390px';
+  await wait(() => frame.contentWindow.innerWidth === 390, 'mobile view');
   $('before').click();
-  await wait(() => rgba(0, 0) === '0,0,0,255', 'original view');
+  assert($('original-image').getBoundingClientRect().width > 0 && !$('canvas').getBoundingClientRect().width,
+    'mobile original view');
   $('after').click();
-  await wait(() => rgba(0, 0) === '0,0,0,0', 'result view');
+  await wait(() => $('processed-image').getBoundingClientRect().width > 0, 'decoded mobile result');
+  assert(!$('canvas').getBoundingClientRect().width && !$('original-image').getBoundingClientRect().width,
+    'mobile result view');
+  frame.style.width = '1200px';
+  await wait(() => frame.contentWindow.innerWidth === 1200, 'desktop view restored');
   $('tool').value = 'erase';
+  $('tool').dispatchEvent(new Event('change'));
+  assert($('canvas').getBoundingClientRect().width > 0 && !$('processed-image').getBoundingClientRect().width,
+    'brush uses full-resolution canvas');
   $('canvas').dispatchEvent(new KeyboardEvent('keydown', {key: ' '}));
   await wait(() => !$('undo').disabled && rgba(50, 50) === '0,0,0,0', 'keyboard brush');
   assert(rgba(50, 50) === '0,0,0,0', 'brush erase');
@@ -151,8 +297,16 @@ try {
       browser.URL.createObjectURL = blob => { output = blob; return createURL.call(browser.URL, blob); };
       browser.HTMLAnchorElement.prototype.click = function () { filename = this.download; };
       $(id).click();
-      await wait(() => filename && $('cancel').disabled, 'export download');
-      return {output, filename};
+      await wait(() => $('export-review').open && $('cancel').disabled, 'export size ready', 45000);
+      assert(!filename, 'download waits for size review');
+      const summary = $('export-review-size').textContent;
+      const warned = !$('export-review-warning').hidden;
+      $('export-save').click();
+      assert(filename && output instanceof browser.File, 'confirmed download');
+      assert(Math.abs(output.lastModified - Date.now()) < 3000, 'download File creation time');
+      assert(summary.includes(output.size.toLocaleString() + ' bytes'), 'displayed size matches actual file');
+      await new Promise(resolve => setTimeout(resolve, 50));
+      return {output, filename, warned};
     } finally {
       browser.URL.createObjectURL = createURL;
       browser.HTMLAnchorElement.prototype.click = click;
@@ -160,16 +314,27 @@ try {
   }
   const archive = await capture('zip');
   assert(archive.filename === 'The Hollows - Fade Images.zip', 'ZIP filename');
-  const buffer = await archive.output.arrayBuffer();
-  const zip = new DataView(buffer);
-  const names = [];
-  let offset = 0;
-  while (zip.getUint32(offset, true) === 0x04034b50) {
-    const length = zip.getUint16(offset + 26, true);
-    names.push(new TextDecoder().decode(new Uint8Array(buffer, offset + 30, length)));
-    offset += 30 + length + zip.getUint16(offset + 28, true) + zip.getUint32(offset + 18, true);
+  async function unzipStored(blob) {
+    const buffer = await blob.arrayBuffer();
+    const zip = new DataView(buffer);
+    const contents = [];
+    let offset = 0;
+    while (zip.getUint32(offset, true) === 0x04034b50) {
+      const length = zip.getUint16(offset + 26, true);
+      const size = zip.getUint32(offset + 18, true);
+      const name = new TextDecoder().decode(new Uint8Array(buffer, offset + 30, length));
+      const timestamp = offset + 30 + length;
+      assert(zip.getUint16(timestamp, true) === 0x5455, 'ZIP extended timestamp');
+      const modified = zip.getInt32(timestamp + 5, true) * 1000;
+      assert(Math.abs(modified - blob.lastModified) < 10000, 'ZIP entry timestamp near download time');
+      offset = timestamp + zip.getUint16(offset + 28, true);
+      contents.push({name, png: new Blob([buffer.slice(offset, offset + size)], {type: 'image/png'})});
+      offset += size;
+    }
+    return contents;
   }
-  assert(names.join(',') === 'logo-fade.png,logo-fade-2.png', 'duplicate ZIP entry names');
+  assert((await unzipStored(archive.output)).map(file => file.name).join(',') ===
+    'logo-fade.png,logo-fade-2.png', 'duplicate ZIP entry names');
   assert(doc.querySelectorAll('#queue button').length === 2, 'queue cards');
   await wait(() => doc.querySelector('#queue img')?.complete && doc.querySelector('#queue img')?.naturalWidth, 'queue thumbnail');
 
@@ -177,7 +342,32 @@ try {
     $(id).value = value;
     $(id).dispatchEvent(new Event(event));
   }
+  async function verifyPreviewBlob(output) {
+    const result = $('processed-image');
+    await wait(() => !result.hidden && result.naturalWidth, 'decoded processed PNG');
+    const displayed = new Uint8Array(await (await fetch(result.src)).arrayBuffer());
+    const downloaded = new Uint8Array(await output.arrayBuffer());
+    const bytes = new DataView(downloaded.buffer);
+    let stamp;
+    for (let offset = 8; offset < downloaded.length; offset += 12 + bytes.getUint32(offset)) {
+      if (bytes.getUint32(offset + 4) === 0x74494d45) {
+        stamp = offset;
+        break;
+      }
+    }
+    assert(stamp && bytes.getUint32(stamp) === 7, 'PNG has a UTC modification time');
+    const fields = stamp + 8;
+    const modified = Date.UTC(bytes.getUint16(fields), bytes.getUint8(fields + 2) - 1,
+      ...downloaded.slice(fields + 3, fields + 7));
+    assert(Math.abs(modified - output.lastModified) < 10000, 'PNG metadata near download time');
+    assert(displayed.length + 19 === downloaded.length &&
+      displayed.every((byte, i) => byte === downloaded[i < stamp ? i : i + 19]),
+      'PNG export preserves the exact preview data and adds only the timestamp');
+  }
+
+  setOption('tool', 'view');
   const full = await capture('download');
+  await verifyPreviewBlob(full.output);
   setOption('export-mode', 'lossless');
   const lossless = await capture('download');
   assert(lossless.output.size <= full.output.size, 'lossless export grew');
@@ -226,8 +416,31 @@ try {
   setOption('export-mode', 'target');
   setOption('quality', '100', 'input');
   setOption('scale', '100', 'input');
+  await wait(() => !$('processed-image').hidden && !$('original-image').hidden, 'large image previews');
+  for (const [width, height] of [[1200, 740], [1024, 600], [1440, 900]]) {
+    frame.style.width = width + 'px';
+    frame.style.height = height + 'px';
+    await wait(() => frame.contentWindow.innerWidth === width && frame.contentWindow.innerHeight === height,
+      'preview scaling viewport');
+    for (const zoom of [25, 100, 250]) {
+      setOption('zoom', String(zoom), 'input');
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      const original = $('original-image');
+      const result = $('processed-image');
+      assert(original.naturalWidth === 720 && result.naturalWidth === 720, 'native preview dimensions');
+      assert(getComputedStyle(original).imageRendering === 'auto' && getComputedStyle(result).imageRendering === 'auto',
+        'same interpolation settings');
+      assert(Math.abs(original.getBoundingClientRect().width - result.getBoundingClientRect().width) < 3,
+        'preview scale matches at ' + width + 'px and ' + zoom + '%');
+    }
+  }
+  setOption('zoom', '100', 'input');
+  const automatic = await capture('download');
+  assert(automatic.output.size < 1000000 && !automatic.warned, 'default Target export achieves 1 MB');
+  setOption('quality', '100', 'input');
+  setOption('scale', '100', 'input');
   const unchanged = await capture('download');
-  assert(unchanged.output.size >= 1000000 && $('export-status').textContent.includes('could not be reached'), 'target lowered quality without permission');
+  assert(unchanged.output.size >= 1000000 && unchanged.warned && $('export-status').textContent.includes('could not be reached'), 'target lowered quality without permission');
   $('mode').value = 'rounded';
   $('mode').dispatchEvent(new Event('change'));
   frame.style.width = '1024px';
@@ -241,9 +454,29 @@ try {
   setOption('scale', '50', 'input');
   const resized = await capture('download');
   const bitmap = await createImageBitmap(resized.output);
-  assert(bitmap.width === 360 && bitmap.height === 360 && resized.output.size < 1000000, 'explicit target resize');
+  assert(bitmap.width >= 360 && bitmap.width < 720 && bitmap.width === bitmap.height && resized.output.size < 1000000, 'explicit target resize');
   bitmap.close();
   assert($('canvas').width === 720, 'export changed working dimensions');
+
+  const extra = new browser.DataTransfer();
+  extra.items.add(new browser.File([large], 'target-second.png', {type: 'image/png'}));
+  $('files').files = extra.files;
+  $('files').dispatchEvent(new Event('change'));
+  setOption('mode', 'manual');
+  $('batch').click();
+  await wait(() => !$('download').disabled && $('progress').value === 2, 'two large images processed');
+  setOption('export-mode', 'original');
+  setOption('export-mode', 'target');
+  const targetArchive = await capture('zip');
+  const targetEntries = await unzipStored(targetArchive.output);
+  assert(targetEntries.length === 2 && !targetArchive.warned, 'batch target status');
+  for (const {png} of targetEntries) {
+    assert(png.size < 1000000, 'batch PNG independently meets target');
+    const decoded = await createImageBitmap(png);
+    assert(decoded.width > 0 && decoded.height > 0, 'batch target entry decodes as PNG');
+    decoded.close();
+  }
+
 
   $('install').click();
   if ($('install-help').open) {
@@ -266,19 +499,20 @@ try {
     setOption('export-mode', 'original');
     const {output} = await capture('download');
     assert(output.type === 'image/png', 'private fixture PNG export');
+    await verifyPreviewBlob(output);
     await fetch('/fixture-export', {method: 'POST', body: output});
   }
   await fetch('/disable-app-network', {method: 'POST'});
   await load();
   assert(frame.contentDocument.title === 'The Hollows | Fade', 'offline reload');
   assert(frame.contentWindow.navigator.serviceWorker.controller, 'offline controller');
-  const {scope} = await frame.contentWindow.navigator.serviceWorker.ready;
-  assert(new URL(scope).pathname === appPath, 'service worker scope');
+  const registration = await frame.contentWindow.navigator.serviceWorker.ready;
+  assert(registration.scope === scope, 'service worker scope');
   const cacheNames = await frame.contentWindow.caches.keys();
-  assert(cacheNames.includes('hollows-fade:' + scope + ':v11'), 'redesigned app cache');
+  assert(cacheNames.includes('hollows-fade:' + scope + ':v22'), 'current release cache');
   const offlineDoc = frame.contentDocument;
   await wait(() => offlineDoc.querySelector('.banner-artwork').naturalWidth === 2172, 'offline banner artwork');
-  await wait(() => offlineDoc.querySelector('.crest-slot img').naturalWidth === 2172, 'offline master crest');
+  await wait(() => offlineDoc.querySelector('.banner-crest').naturalWidth === 2172, 'offline master crest');
   const offlineWindow = frame.contentWindow;
   const offlineTransfer = new offlineWindow.DataTransfer();
   offlineTransfer.items.add(new offlineWindow.File([blob], 'offline.png', {type: 'image/png'}));
@@ -290,7 +524,9 @@ try {
   await wait(() => !offlineDoc.querySelector('#download').disabled, 'offline processing').catch(error => {
     throw new Error(error.message + ' · ' + offlineDoc.querySelector('#status').textContent);
   });
-  await record('PASS desktop and mobile layouts, batch worker, transparent alpha, protected black, keyboard brush, undo/redo, thumbnails, export modes, ZIP duplicates and offline processing');
+  await wait(() => !offlineDoc.querySelector('#original-image').hidden, 'offline original preview');
+  await wait(() => !offlineDoc.querySelector('#processed-image').hidden, 'offline processed PNG preview');
+  await record('PASS identical preview and download PNG, side-by-side desktop and mobile layouts, single and batch worker, transparent alpha, protected black, keyboard brush, undo/redo, thumbnails, export modes, ZIP duplicates and offline processing');
 } catch (error) {
   await record('FAIL ' + error.message);
 }
